@@ -48,6 +48,35 @@ pip install -r requirements.txt
 python api.py            # http://127.0.0.1:8001
 ```
 
+## Parar, actualizar y desinstalar
+
+Con `-d` la app sigue funcionando en segundo plano aunque cierres la terminal o el navegador. Sin hacer nada consume poco (unos 200 MB de RAM y casi nada de CPU), pero lo normal es pararla cuando no la uses.
+
+| Quiero… | Opción A (`docker run`) | Opción B (`docker compose`, desde `Investing/`) |
+|---|---|---|
+| Pararla por ahora | `docker stop screener` | `docker compose stop` |
+| Volver a usarla (sin descargar nada) | `docker start screener` | `docker compose start` |
+| Borrar el contenedor | `docker rm -f screener` | `docker compose down` |
+| Desinstalarla del todo (libera ~700 MB) | `docker rm -f screener`<br>`docker rmi ghcr.io/jiormi/screener-inversion` | `docker compose down --rmi all` |
+
+**Actualizar a la última versión:**
+
+```bash
+# Opción A
+docker rm -f screener
+docker pull ghcr.io/jiormi/screener-inversion
+docker run -d -p 8001:8001 --name screener ghcr.io/jiormi/screener-inversion
+
+# Opción B
+git pull
+docker compose up -d --build
+```
+
+**Ten en cuenta:**
+
+- Cerrar Docker Desktop detiene todos los contenedores, así que también es una forma de apagar la app.
+- Con la opción A, al reiniciar el ordenador la app **no arranca sola**: usa `docker start screener`. Si quieres que arranque siempre con Docker, añade `--restart unless-stopped` al `docker run`. La opción B ya lo hace por defecto: vuelve a arrancar sola hasta que la pares con `docker compose stop` o `down`.
+
 ## API
 
 La interfaz web usa una API REST que también puedes llamar directamente. La documentación interactiva está en `http://localhost:8001/docs`.

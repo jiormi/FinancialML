@@ -1,0 +1,8 @@
+# Solo entra en la imagen lo que la API necesita
+*
+!requirements.txt
+!api.py
+!graficos.py
+!Inversion.py
+!static/
+**/__pycache__

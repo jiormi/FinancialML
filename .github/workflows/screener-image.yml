@@ -1,0 +1,56 @@
+# Construye la imagen Docker del screener (Investing/) para amd64 + arm64
+# y la publica en GitHub Container Registry: ghcr.io/<usuario>/screener-inversion
+name: Imagen Docker del screener
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Investing/**"
+      - ".github/workflows/screener-image.yml"
+    tags: ["screener-v*"]
+  pull_request:
+    paths: ["Investing/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login en GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Etiquetas de la imagen
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/screener-inversion
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=
+            type=match,pattern=screener-v(.*),group=1
+
+      - name: Build (y push fuera de PRs)
+        uses: docker/build-push-action@v6
+        with:
+          context: Investing
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

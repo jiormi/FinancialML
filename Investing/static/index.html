@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screener de Inversión</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f6f4;
+    --surface-1: #ffffff;
+    --surface-2: #f0f0ee;
+    --border: #e2e2df;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --text-good: #006c10;
+    --text-bad: #b42324;
+    --accent: #257de0;
+    --accent-ink: #ffffff;
+    /* Abanico: rampa azul secuencial (más oscuro = más probable) */
+    --band-90: #cce3fd;
+    --band-50: #84b9f3;
+    --median: #1757ac;
+    --ref: #8a8a8a;
+    /* Estado (siempre con icono + etiqueta) */
+    --good: #0aac23;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04);
+    --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111111;
+      --surface-1: #191919;
+      --surface-2: #222222;
+      --border: #303030;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --text-good: #4cc75e;
+      --text-bad: #f07575;
+      --accent: #338ced;
+      --band-90: #0e3d7e;
+      --band-50: #1b64be;
+      --median: #9dc8f7;
+      --ref: #8a8a8a;
+      --shadow: none;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text-primary);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
+  .sub { color: var(--text-secondary); margin: 0 0 22px; }
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: var(--shadow);
+  }
+
+  /* --- Controles --- */
+  form.controls { padding: 16px; display: grid; gap: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+  label.field { display: grid; gap: 5px; font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+  input[type=text], select {
+    font: inherit; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; min-height: 38px;
+  }
+  input[type=text] { min-width: 340px; flex: 1; text-transform: uppercase; }
+  input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .grow { flex: 1; display: grid; }
+  .checks { display: flex; gap: 6px; }
+  .chip-toggle { position: relative; }
+  .chip-toggle input { position: absolute; opacity: 0; }
+  .chip-toggle span {
+    display: inline-block; padding: 8px 12px; border: 1px solid var(--border);
+    border-radius: 8px; cursor: pointer; user-select: none; min-height: 38px;
+  }
+  .chip-toggle input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .chip-toggle input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px;
+    padding: 9px 18px; min-height: 38px; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+  }
+  button:disabled { opacity: .55; cursor: progress; }
+  button.ghost { background: transparent; color: var(--text-primary); border-color: var(--border); font-weight: 500; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--text-secondary); }
+  .presets button { padding: 4px 10px; min-height: 0; font-size: 12px; }
+
+  /* --- Estado / progreso --- */
+  .status { margin: 16px 2px 10px; color: var(--text-secondary); display: flex; gap: 10px; align-items: center; min-height: 22px; }
+  .spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .errors { margin: 0 0 14px; padding: 10px 14px; border-left: 3px solid var(--critical); }
+  .errors:empty { display: none; }
+  .errors div { color: var(--text-secondary); font-size: 13px; }
+  .errors b { color: var(--text-primary); }
+
+  /* --- Tabla ranking --- */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 12px; text-align: left; white-space: nowrap; }
+  th {
+    font-size: 12px; font-weight: 600; color: var(--text-secondary);
+    border-bottom: 1px solid var(--border); cursor: pointer; user-select: none;
+  }
+  th.num, td.num { text-align: right; }
+  th[aria-sort="descending"]::after { content: " ↓"; }
+  th[aria-sort="ascending"]::after { content: " ↑"; }
+  tbody tr.main { border-top: 1px solid var(--border); cursor: pointer; }
+  tbody tr.main:first-child { border-top: none; }
+  tbody tr.main:hover { background: var(--surface-2); }
+  tbody tr.main.open { background: var(--surface-2); }
+  tbody tr.pending td { color: var(--text-secondary); }
+  .tk { font-weight: 700; }
+  .name { color: var(--text-secondary); max-width: 220px; overflow: hidden; text-overflow: ellipsis; display: block; font-size: 12px; }
+  .caret { display: inline-block; width: 12px; color: var(--text-secondary); transition: transform .15s; }
+  tr.open .caret { transform: rotate(90deg); }
+
+  .score { display: flex; align-items: center; gap: 8px; }
+  .score-bar { position: relative; width: 110px; height: 8px; background: var(--surface-2); border-radius: 4px; }
+  tr.open .score-bar, tr.main:hover .score-bar { background: var(--border); }
+  .score-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); }
+  .score-bar b { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--text-secondary); opacity: .6; }
+
+  .badge { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 600; padding: 2px 9px 2px 7px; border-radius: 99px; border: 1px solid var(--border); }
+  .badge .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .up { color: var(--text-good); } .down { color: var(--text-bad); }
+  .muted { color: var(--text-secondary); }
+
+  /* --- Detalle --- */
+  tr.detail > td { padding: 0; white-space: normal; background: var(--surface-2); }
+  .detail-inner { padding: 6px 16px 20px; display: grid; gap: 16px; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  .chart-card { padding: 14px 14px 10px; position: relative; }
+  .chart-card h3 { margin: 0; font-size: 14px; }
+  .chart-card .meta { font-size: 12px; color: var(--text-secondary); margin: 2px 0 8px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+  .sw.line { height: 2px; }
+  .sw.dash { height: 0; border-top: 2px dashed var(--ref); background: none; }
+  svg { display: block; width: 100%; overflow: visible; }
+  svg text { fill: var(--text-secondary); font-size: 11px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+  .stats div { font-size: 11px; color: var(--text-secondary); }
+  .stats b { display: block; font-size: 13px; color: var(--text-primary); font-weight: 600; }
+
+  .tip {
+    position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
+    display: none; z-index: 3; min-width: 150px;
+  }
+  .tip .t { font-weight: 600; margin-bottom: 4px; }
+  .tip .r { display: flex; justify-content: space-between; gap: 14px; color: var(--text-secondary); }
+  .tip .r b { color: var(--text-primary); font-weight: 600; }
+
+  .crit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  .crit-card { padding: 12px 14px; }
+  .crit-card h3 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; }
+  .crit-card h3 span { color: var(--text-secondary); font-weight: 500; font-size: 12px; }
+  ul.crit { list-style: none; margin: 0; padding: 0; }
+  ul.crit li { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); align-items: baseline; }
+  ul.crit li:first-child { border-top: none; }
+  .ic { font-weight: 700; text-align: center; }
+  .ic.ok { color: var(--text-good); } .ic.ko { color: var(--text-bad); }
+  .val { color: var(--text-secondary); font-size: 12px; text-align: right; }
+
+  .empty { padding: 48px 20px; text-align: center; color: var(--text-secondary); }
+  .foot { margin-top: 18px; font-size: 12px; color: var(--text-secondary); }
+  /* --- Pestañas y gráficos de criterios --- */
+  .tabs { display: flex; gap: 4px; padding: 12px 16px 0; }
+  .tabs button { background: transparent; color: var(--text-secondary); border: 1px solid transparent; font-weight: 600; padding: 6px 14px; min-height: 0; }
+  .tabs button[aria-selected="true"] { background: var(--surface-1); color: var(--text-primary); border-color: var(--border); }
+  .chart-card.wide { grid-column: 1 / -1; }
+  .ch-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .cbs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cb { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border); }
+  .cb.ok { color: var(--text-good); } .cb.ko { color: var(--text-bad); }
+  [data-chart], [data-fan] { position: relative; }
+  .sw.box { height: 10px; }
+  .r .sw { vertical-align: middle; }
+  .placeholder { padding: 40px; text-align: center; color: var(--text-secondary); display: flex; gap: 10px; justify-content: center; align-items: center; }
+  .bullets { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); column-gap: 32px; margin-top: 6px; }
+  .bullet { display: grid; grid-template-columns: 150px 1fr 110px; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--border); }
+  .b-name { font-size: 13px; } .b-name small { display: block; font-size: 11px; color: var(--text-secondary); }
+  .b-track { position: relative; height: 10px; background: var(--surface-2); border-radius: 5px; }
+  .b-zone { position: absolute; top: 0; bottom: 0; background: var(--good); opacity: .35; border-radius: 5px; }
+  .b-mark { position: absolute; top: -5px; width: 4px; height: 20px; margin-left: -2px; border-radius: 2px; background: var(--text-primary); box-shadow: 0 0 0 2px var(--surface-1); }
+  .b-zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--text-secondary); }
+  .b-val { text-align: right; font-weight: 600; font-size: 13px; }
+  @media (max-width: 640px) { input[type=text] { min-width: 0; width: 100%; } .charts, .crit-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Screener de Inversión</h1>
+  <p class="sub">19 criterios cuantitativos y proyección Monte Carlo (GBM + CAPM + momentum o Merton jump-diffusion) por empresa.</p>
+
+  <form class="card controls" id="form">
+    <div class="row">
+      <label class="field grow">Tickers (separados por coma)
+        <input type="text" id="tickers" placeholder="DELL, TER, SMTC, ASML.AS" autocomplete="off" spellcheck="false" required>
+      </label>
+      <div class="field">
+        <span style="font-size:12px;color:var(--text-secondary);font-weight:500">Horizonte</span>
+        <div class="checks">
+          <label class="chip-toggle"><input type="checkbox" name="hz" value="63"><span>3M</span></label>
+          <label class="chip-toggle"><input type="checkbox" name="hz" value="126" checked><span>6M</span></label>
+          <label class="chip-toggle"><input type="checkbox" name="hz" value="252" checked><span>1A</span></label>
+        </div>
+      </div>
+      <label class="field">Simulaciones
+        <select id="nsim">
+          <option value="2000">2.000 (rápido)</option>
+          <option value="10000" selected>10.000</option>
+          <option value="50000">50.000 (preciso)</option>
+        </select>
+      </label>
+      <button type="submit" id="go">Analizar</button>
+    </div>
+    <div class="presets" id="presets">Ejemplos:</div>
+  </form>
+
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="card errors" id="errors"></div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table id="tabla">
+        <thead><tr>
+          <th data-k="ticker">Empresa</th>
+          <th data-k="porcentaje" aria-sort="descending">Puntuación</th>
+          <th data-k="veredicto">Veredicto</th>
+          <th data-k="precio" class="num">Precio</th>
+          <th data-k="exp0" class="num" id="h-exp0">Exp. 6M</th>
+          <th data-k="exp1" class="num" id="h-exp1">Exp. 1A</th>
+          <th data-k="modelo">Modelo</th>
+        </tr></thead>
+        <tbody id="tbody"><tr><td colspan="7" class="empty">Introduce uno o varios tickers y pulsa <b>Analizar</b>.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="foot">Datos de Yahoo Finance. Los resultados se guardan 15 min en caché del servidor. Esto no es asesoramiento financiero.</p>
+</div>
+
+<script>
+const PRESETS = {
+  "Swing actual": "DELL, TER, SMTC",
+  "Tech USA": "ANET, NVDA, GOOGL, FLEX",
+  "Cloud / Semis": "NET, FCX, SNOW, MRVL, CRWD, RBRK",
+  "Europa": "ASML.AS, MC.PA, BC.MI, MONC.MI",
+  "Energía": "TTE.PA, NESTE.HE, REP.MC",
+};
+const VEREDICTO = {
+  apto: { label: "Apto", color: "var(--good)", orden: 3, icono: "✓" },
+  posible_candidato: { label: "Posible", color: "var(--warning)", orden: 2, icono: "●" },
+  no_apto: { label: "No apto", color: "var(--critical)", orden: 1, icono: "✕" },
+};
+const HZ_LABEL = { 63: "3M", 126: "6M", 252: "1A" };
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let filas = [];          // [{ticker, estado: 'pendiente'|'ok'|'error', data}]
+let orden = { k: "porcentaje", dir: -1 };
+let abiertos = new Set();
+let horizontesActuales = [];
+
+// ---------- formato ----------
+const fmtNum = (v, d = 2) => v == null ? "—" : Number(v).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtPct = (v, d = 1, signo = false) => v == null ? "—" : (signo && v > 0 ? "+" : "") + fmtNum(v * 100, d) + " %";
+const fmtBig = (v) => {
+  if (v == null) return "—";
+  const a = Math.abs(v);
+  if (a >= 1e12) return fmtNum(v / 1e12, 2) + " T";
+  if (a >= 1e9) return fmtNum(v / 1e9, 2) + " B";
+  if (a >= 1e6) return fmtNum(v / 1e6, 1) + " M";
+  return fmtNum(v, 0);
+};
+function fmtMoney(v, divisa) {
+  if (v == null) return "—";
+  try { return Number(v).toLocaleString("es-ES", { style: "currency", currency: divisa || "USD", maximumFractionDigits: 2 }); }
+  catch { return fmtNum(v) + " " + (divisa || ""); }
+}
+
+// Texto del valor de cada criterio (lo que devuelve la API en Inversion.py)
+function detalleCriterio(c) {
+  if (c.nota) return c.nota;
+  const n = c.criterio;
+  if (n.startsWith("Market Cap")) return fmtBig(c.valor);
+  if (n.startsWith("PER")) return c.valor == null ? "sin PER" : fmtNum(c.valor, 1) + "x";
+  if (n.startsWith("SMA50")) return `${fmtNum(c.sma50)} vs ${fmtNum(c.sma200)}`;
+  if (n.startsWith("RSI")) return fmtNum(c.valor, 1);
+  if (n.startsWith("Rendimiento")) return fmtPct(c.valor, 1, true);
+  if (n.startsWith("Fuerza Relativa")) return `${fmtNum(c.valor, 0)} % del rango · ${c.benchmark}`;
+  if (n.startsWith("Deuda Neta")) return c.valor == null ? "EBITDA ≤ 0" : fmtNum(c.valor, 2) + "x";
+  if (n.startsWith("ROE")) return `ROE ${fmtPct(c.roe)} · ROA ${fmtPct(c.roa)}`;
+  if (n.startsWith("FCF")) return fmtBig(c.valor);
+  if (n.startsWith("Analistas")) return c.valor || "sin consenso";
+  if (n.startsWith("Crecimiento") || n.startsWith("Margen Operativo")) return fmtPct(c.valor);
+  if (n.startsWith("Ventas")) return `CAGR ${fmtPct(c.cagr)} · ${c.anios_caida}/${c.anios} años en caída · peor ${fmtPct(c.peor_anio)}`;
+  if (n.startsWith("Margen EBIT")) return `medio ${fmtPct(c.medio)} · mín ${fmtPct(c.minimo)} · σ ${fmtNum(c.desviacion * 100, 1)} pp`;
+  if (n.startsWith("Caja")) return `FCF+ ${c.anios_fcf_positivo}/${c.anios} · FCF/BN ${fmtPct(c.conversion_fcf_bn, 0)}`;
+  if (n.startsWith("ROIC")) return Object.entries(c.roic_por_anio || {}).map(([a, v]) => `${a}: ${fmtPct(v, 0)}`).join(" · ");
+  if (n.startsWith("Sin dilución")) return fmtPct(c.variacion_anual_acciones, 2, true) + " /año";
+  return "";
+}
+
+// ---------- presets / estado del formulario ----------
+const presetsEl = $("#presets");
+for (const [nombre, lista] of Object.entries(PRESETS)) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "ghost"; b.textContent = nombre; b.title = lista;
+  b.onclick = () => { $("#tickers").value = lista; };
+  presetsEl.appendChild(b);
+}
+// Enlaces compartibles: /?tickers=DELL,TER&hz=126,252&nsim=10000&abrir=DELL
+const qs = new URLSearchParams(location.search);
+$("#tickers").value = qs.get("tickers") || localStorage.getItem("screener.tickers") || PRESETS["Swing actual"];
+if (qs.get("hz")) {
+  const hz = qs.get("hz").split(",");
+  document.querySelectorAll("input[name=hz]").forEach((i) => { i.checked = hz.includes(i.value); });
+}
+if (qs.get("nsim")) $("#nsim").value = qs.get("nsim");
+
+// ---------- peticiones (una por ticker -> los resultados aparecen según llegan) ----------
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const tickers = [...new Set($("#tickers").value.split(/[,\s;]+/).map((t) => t.trim().toUpperCase()).filter(Boolean))];
+  if (!tickers.length) return;
+  if (tickers.length > 25) { alert("Máximo 25 tickers."); return; }
+  localStorage.setItem("screener.tickers", tickers.join(", "));
+  horizontesActuales = [...document.querySelectorAll("input[name=hz]:checked")].map((i) => +i.value).sort((a, b) => a - b);
+  const nsim = $("#nsim").value;
+  history.replaceState(null, "", `?tickers=${tickers.join(",")}&hz=${horizontesActuales.join(",")}&nsim=${nsim}`);
+
+  filas = tickers.map((t) => ({ ticker: t, estado: "pendiente" }));
+  abiertos = new Set(abrirInicial);
+  graficosCache.clear();
+  pestanas.clear();
+  if (pestanaInicial) abrirInicial.forEach((t) => { pestanas.set(t, pestanaInicial); cargarGraficos(t); });
+  abrirInicial = [];
+  actualizarCabeceras();
+  render();
+
+  $("#go").disabled = true;
+  let hechos = 0;
+  const progreso = () => {
+    $("#status").innerHTML = hechos < tickers.length
+      ? `<div class="spinner"></div> Descargando datos y simulando… ${hechos}/${tickers.length}`
+      : `${tickers.length} empresas analizadas · ${new Date().toLocaleTimeString("es-ES")}`;
+  };
+  progreso();
+
+  await Promise.all(filas.map(async (f) => {
+    const url = `/analisis/${encodeURIComponent(f.ticker)}?horizontes=${horizontesActuales.join(",")}&n_simulaciones=${nsim}`;
+    try {
+      const r = await fetch(url);
+      const body = await r.json();
+      if (!r.ok) { f.estado = "error"; f.error = body.detail || r.statusText; }
+      else { f.estado = "ok"; f.data = body; }
+    } catch (err) {
+      f.estado = "error"; f.error = "No se pudo contactar con la API (" + err.message + ")";
+    }
+    hechos++; progreso(); render();
+  }));
+  $("#go").disabled = false;
+});
+
+function actualizarCabeceras() {
+  [0, 1].forEach((i) => {
+    const th = $("#h-exp" + i);
+    const hz = horizontesActuales[i];
+    th.style.display = hz ? "" : "none";
+    th.textContent = hz ? `Exp. ${HZ_LABEL[hz] || hz + "d"}` : "";
+  });
+}
+
+// ---------- ordenación ----------
+document.querySelectorAll("th[data-k]").forEach((th) => {
+  th.addEventListener("click", () => {
+    const k = th.dataset.k;
+    orden = { k, dir: orden.k === k ? -orden.dir : (k === "ticker" || k === "modelo" ? 1 : -1) };
+    document.querySelectorAll("th[data-k]").forEach((t) => t.removeAttribute("aria-sort"));
+    th.setAttribute("aria-sort", orden.dir < 0 ? "descending" : "ascending");
+    render();
+  });
+});
+function claveOrden(f) {
+  const d = f.data;
+  if (!d) return null;
+  switch (orden.k) {
+    case "ticker": return d.ticker;
+    case "porcentaje": return d.porcentaje;
+    case "veredicto": return VEREDICTO[d.veredicto]?.orden ?? 0;
+    case "precio": return d.proyecciones?.[0]?.precio_actual;
+    case "exp0": return d.proyecciones?.[0]?.expectativa_pct;
+    case "exp1": return d.proyecciones?.[1]?.expectativa_pct;
+    case "modelo": return d.proyecciones?.[0]?.modelo;
+  }
+}
+
+// ---------- tabla ----------
+function render() {
+  const tbody = $("#tbody");
+  const ok = filas.filter((f) => f.estado === "ok");
+  const pend = filas.filter((f) => f.estado === "pendiente");
+  ok.sort((a, b) => {
+    const x = claveOrden(a), y = claveOrden(b);
+    if (x == null) return 1; if (y == null) return -1;
+    return (x > y ? 1 : x < y ? -1 : 0) * orden.dir;
+  });
+
+  const nExp = Math.min(horizontesActuales.length, 2);
+  const cols = 5 + nExp;
+  let html = "";
+  for (const f of ok) html += filaHTML(f.data, nExp, cols);
+  for (const f of pend) html += `<tr class="pending"><td><span class="tk">${esc(f.ticker)}</span></td><td colspan="${cols - 1}"><span class="muted">Analizando…</span></td></tr>`;
+  if (!html) html = `<tr><td colspan="7" class="empty">Ninguna empresa con datos.</td></tr>`;
+  tbody.innerHTML = html;
+
+  const errores = filas.filter((f) => f.estado === "error");
+  $("#errors").innerHTML = errores.length
+    ? `<b>Sin datos para ${errores.length} ticker(s)</b>` + errores.map((f) => `<div><b>${esc(f.ticker)}</b>: ${esc(f.error)}</div>`).join("")
+    : "";
+
+  tbody.querySelectorAll("tr.main").forEach((tr) => {
+    const toggle = () => {
+      const t = tr.dataset.t;
+      abiertos.has(t) ? abiertos.delete(t) : abiertos.add(t);
+      render();
+    };
+    tr.addEventListener("click", toggle);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+  });
+  tbody.querySelectorAll("[data-fan]").forEach(dibujarAbanico);
+  tbody.querySelectorAll("[data-chart]").forEach(dibujarGrafico);
+  tbody.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    pestanas.set(b.dataset.t, b.dataset.tab);
+    if (b.dataset.tab !== "resumen") cargarGraficos(b.dataset.t);
+    render();
+  }));
+}
+
+function filaHTML(d, nExp, cols) {
+  const v = VEREDICTO[d.veredicto] || { label: d.veredicto, color: "var(--ref)", icono: "?" };
+  const p0 = d.proyecciones?.[0];
+  const abierto = abiertos.has(d.ticker);
+  const exp = [];
+  for (let i = 0; i < nExp; i++) {
+    const p = d.proyecciones?.[i];
+    if (!p) { exp.push(`<td class="num muted">—</td>`); continue; }
+    const e = p.expectativa_pct;
+    exp.push(`<td class="num ${e >= 0 ? "up" : "down"}">${e >= 0 ? "▲" : "▼"} ${fmtNum(Math.abs(e), 1)} %</td>`);
+  }
+  const modelo = p0 ? (p0.modelo === "merton_jump_diffusion" ? "Merton (saltos)" : "GBM + momentum") : "—";
+  let html = `<tr class="main${abierto ? " open" : ""}" data-t="${esc(d.ticker)}" tabindex="0" aria-expanded="${abierto}">
+    <td><span class="caret">▸</span> <span class="tk">${esc(d.ticker)}</span><span class="name" title="${esc(d.nombre)}">${esc(d.nombre || "")}</span></td>
+    <td><div class="score">
+      <div class="score-bar" title="Umbrales: 70 % y 80 %"><i style="width:${Math.max(2, d.porcentaje)}%"></i><b style="left:70%"></b><b style="left:80%"></b></div>
+      <span><b>${d.puntuacion}</b><span class="muted">/${d.total_criterios}</span> · ${fmtNum(d.porcentaje, 0)} %</span>
+    </div></td>
+    <td><span class="badge"><span class="dot" style="background:${v.color}"></span>${v.icono} ${v.label}</span></td>
+    <td class="num">${p0 ? fmtMoney(p0.precio_actual, d.divisa) : "—"}</td>
+    ${exp.join("")}
+    <td class="muted">${modelo}</td>
+  </tr>`;
+  if (abierto) html += `<tr class="detail"><td colspan="${cols}">${detalleHTML(d)}</td></tr>`;
+  return html;
+}
+
+function detalleHTML(d) {
+  const tab = pestanas.get(d.ticker) || "resumen";
+  const tabs = [["resumen", "Resumen"], ["tecnico", "Gráficos técnicos"], ["fundamental", "Gráficos fundamentales"]];
+  const cuerpo = tab === "tecnico" ? tecnicoHTML(d) : tab === "fundamental" ? fundamentalHTML(d) : resumenHTML(d);
+  return `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" data-t="${esc(d.ticker)}" aria-selected="${tab === k}">${l}</button>`).join("")}</div>
+    <div class="detail-inner">${cuerpo}</div>`;
+}
+
+function resumenHTML(d) {
+  const charts = (d.proyecciones || []).map((p, i) => {
+    const hz = HZ_LABEL[p.dias_proyeccion] || p.dias_proyeccion + " días";
+    const modelo = p.modelo === "merton_jump_diffusion" ? "Merton jump-diffusion" : "GBM + CAPM + momentum";
+    return `<div class="card chart-card">
+      <h3>Proyección a ${hz}</h3>
+      <div class="meta">${modelo} · ${p.n_simulaciones.toLocaleString("es-ES")} simulaciones · β ${fmtNum(p.beta, 2)} · vol. anual ${fmtPct(p.vol_anual, 0)} · curtosis ${fmtNum(p.curtosis_exceso, 1)}</div>
+      <div class="legend">
+        <span><i class="sw line" style="background:var(--median)"></i>Mediana</span>
+        <span><i class="sw" style="background:var(--band-50)"></i>50 % central (P25–P75)</span>
+        <span><i class="sw" style="background:var(--band-90)"></i>90 % central (P5–P95)</span>
+        <span><i class="sw dash"></i>Precio actual</span>
+        <span><i class="sw dash" style="border-color:var(--critical)"></i>Stop −5 %</span>
+      </div>
+      <div data-fan="${esc(d.ticker)}|${i}"></div>
+      <div class="stats">
+        <div>P5<b>${fmtMoney(p.p5, d.divisa)}</b></div>
+        <div>Mediana<b>${fmtMoney(p.mediana, d.divisa)}</b></div>
+        <div>Media <span class="${p.expectativa_pct >= 0 ? "up" : "down"}">${p.expectativa_pct >= 0 ? "▲" : "▼"} ${fmtNum(Math.abs(p.expectativa_pct), 1)} %</span><b>${fmtMoney(p.precio_medio, d.divisa)}</b></div>
+        <div>P95<b>${fmtMoney(p.p95, d.divisa)}</b></div>
+      </div>
+    </div>`;
+  }).join("");
+
+  const lista = (arr) => `<ul class="crit">${arr.map((c) => `<li>
+      <span class="ic ${c.cumple ? "ok" : "ko"}" aria-label="${c.cumple ? "Cumple" : "No cumple"}">${c.cumple ? "✓" : "✕"}</span>
+      <span>${esc(c.criterio)}</span>
+      <span class="val">${esc(detalleCriterio(c))}</span></li>`).join("")}</ul>`;
+  const cuenta = (arr) => `${arr.filter((c) => c.cumple).length}/${arr.length}`;
+
+  return `${charts ? `<div class="charts">${charts}</div>` : ""}
+    <div class="crit-grid">
+      <div class="card crit-card"><h3>Mercado, técnico y valoración <span>${cuenta(d.criterios)}</span></h3>${lista(d.criterios)}</div>
+      <div class="card crit-card"><h3>Calidad del negocio (histórico anual) <span>${cuenta(d.calidad_fundamental)}</span></h3>${lista(d.calidad_fundamental)}</div>
+    </div>`;
+}
+
+// ---------- gráfico de abanico (SVG) ----------
+function dibujarAbanico(host) {
+  const [ticker, i] = host.dataset.fan.split("|");
+  const d = filas.find((f) => f.data?.ticker === ticker).data;
+  const p = d.proyecciones[+i];
+  const b = p.bandas;
+  const W = Math.max(320, host.clientWidth), H = 230;
+  const m = { t: 10, r: 64, b: 24, l: 56 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+
+  const xMax = b.dia[b.dia.length - 1];
+  const yLo = Math.min(...b.p5, p.precio_salida_stop), yHi = Math.max(...b.p95, p.precio_actual);
+  const pad = (yHi - yLo) * 0.06;
+  let [y0, y1] = niceRange(Math.max(0, yLo - pad), yHi + pad);
+  y0 = Math.max(0, y0);  // un precio nunca es negativo
+  const X = (v) => m.l + (v / xMax) * iw;
+  const Y = (v) => m.t + ih - ((v - y0) / (y1 - y0)) * ih;
+
+  const area = (lo, hi) => "M" + b.dia.map((x, k) => `${X(x)},${Y(hi[k])}`).join("L") +
+    "L" + b.dia.map((x, k) => `${X(x)},${Y(lo[k])}`).reverse().join("L") + "Z";
+  const linea = (s) => "M" + b.dia.map((x, k) => `${X(x)},${Y(s[k])}`).join("L");
+
+  const yt = ticks(y0, y1, 5);
+  const xt = ticksDias(xMax);
+  const last = b.dia.length - 1;
+  // Etiquetas directas a la derecha, separadas para que no se pisen
+  const etiquetas = separar([
+    { y: Y(b.p95[last]), t: "P95" },
+    { y: Y(b.p50[last]), t: "Mediana" },
+    { y: Y(b.p5[last]), t: "P5" },
+  ], 13);
+
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Abanico de precios simulados para ${esc(ticker)}">
+    ${yt.map((v) => `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)"/>
+      <text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmtEje(v)}</text>`).join("")}
+    ${xt.map((v) => `<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${v === 0 ? "Hoy" : v + "d"}</text>`).join("")}
+    <path d="${area(b.p5, b.p95)}" fill="var(--band-90)"/>
+    <path d="${area(b.p25, b.p75)}" fill="var(--band-50)"/>
+    <line x1="${m.l}" x2="${m.l + iw}" y1="${Y(p.precio_actual)}" y2="${Y(p.precio_actual)}" stroke="var(--ref)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <line x1="${m.l}" x2="${m.l + iw}" y1="${Y(p.precio_salida_stop)}" y2="${Y(p.precio_salida_stop)}" stroke="var(--critical)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="${linea(b.p50)}" fill="none" stroke="var(--median)" stroke-width="2" stroke-linejoin="round"/>
+    ${etiquetas.map((e) => `<text x="${m.l + iw + 6}" y="${e.y + 4}">${e.t}</text>`).join("")}
+    <g class="hover" style="display:none">
+      <line class="hx" y1="${m.t}" y2="${m.t + ih}" stroke="var(--text-secondary)" stroke-width="1"/>
+      <circle class="hd" r="4" fill="var(--median)" stroke="var(--surface-1)" stroke-width="2"/>
+    </g>
+    <rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" class="hit"/>
+  </svg><div class="tip"></div>`;
+
+  const svg = host.querySelector("svg"), tip = host.querySelector(".tip");
+  const g = svg.querySelector(".hover"), hx = svg.querySelector(".hx"), hd = svg.querySelector(".hd");
+  const hit = svg.querySelector(".hit");
+  const mostrar = (clientX) => {
+    const r = svg.getBoundingClientRect();
+    const sx = (clientX - r.left) * (W / r.width);
+    const dia = ((sx - m.l) / iw) * xMax;
+    let k = 0;
+    b.dia.forEach((x, j) => { if (Math.abs(x - dia) < Math.abs(b.dia[k] - dia)) k = j; });
+    g.style.display = "";
+    hx.setAttribute("x1", X(b.dia[k])); hx.setAttribute("x2", X(b.dia[k]));
+    hd.setAttribute("cx", X(b.dia[k])); hd.setAttribute("cy", Y(b.p50[k]));
+    const mon = (v) => fmtMoney(v, d.divisa);
+    tip.innerHTML = `<div class="t">${b.dia[k] === 0 ? "Hoy" : "Día " + b.dia[k]}</div>
+      <div class="r">P95 <b>${mon(b.p95[k])}</b></div><div class="r">P75 <b>${mon(b.p75[k])}</b></div>
+      <div class="r">Mediana <b>${mon(b.p50[k])}</b></div><div class="r">P25 <b>${mon(b.p25[k])}</b></div>
+      <div class="r">P5 <b>${mon(b.p5[k])}</b></div>`;
+    tip.style.display = "block";
+    const px = (X(b.dia[k]) / W) * r.width;
+    const izquierda = px > r.width * 0.6;
+    tip.style.left = (izquierda ? px - tip.offsetWidth - 12 : px + 12) + "px";
+    tip.style.top = "36px";
+  };
+  hit.addEventListener("mousemove", (e) => mostrar(e.clientX));
+  hit.addEventListener("touchmove", (e) => { mostrar(e.touches[0].clientX); e.preventDefault(); }, { passive: false });
+  hit.addEventListener("mouseleave", () => { g.style.display = "none"; tip.style.display = "none"; });
+}
+
+function niceStep(span, n) {
+  const raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag;
+}
+function niceRange(lo, hi) { const s = niceStep(hi - lo, 5); return [Math.floor(lo / s) * s, Math.ceil(hi / s) * s]; }
+function ticks(lo, hi, n) {
+  // Marcas en múltiplos exactos del paso y siempre dentro del dominio [lo, hi]
+  const s = niceStep(hi - lo, n), out = [], eps = s * 1e-6;
+  for (let v = Math.ceil((lo - eps) / s) * s; v <= hi + eps; v += s) out.push(Math.abs(v) < eps ? 0 : +v.toFixed(10));
+  return out;
+}
+function ticksDias(max) { const s = max <= 70 ? 21 : max <= 140 ? 21 : 63; const out = []; for (let v = 0; v <= max; v += s) out.push(v); if (max - out[out.length - 1] > s / 2) out.push(max); return out; }
+function fmtEje(v) { return v === 0 ? "0" : Math.abs(v) >= 1000 ? fmtNum(v / 1000, 1) + "k" : fmtNum(v, Math.abs(v) < 10 ? 2 : 0); }
+function separar(items, gap) {
+  items.sort((a, b) => a.y - b.y);
+  for (let k = 1; k < items.length; k++) if (items[k].y - items[k - 1].y < gap) items[k].y = items[k - 1].y + gap;
+  return items;
+}
+
+// =====================================================================
+// Gráficos de criterios (pestañas Técnico / Fundamental)
+// =====================================================================
+const graficosCache = new Map();   // ticker -> {estado, data | error}
+const pestanas = new Map();        // ticker -> 'resumen' | 'tecnico' | 'fundamental'
+
+function cargarGraficos(t) {
+  if (graficosCache.has(t)) return;
+  graficosCache.set(t, { estado: "cargando" });
+  fetch(`/graficos/${encodeURIComponent(t)}`)
+    .then(async (r) => {
+      const b = await r.json();
+      graficosCache.set(t, r.ok ? { estado: "ok", data: b } : { estado: "error", error: b.detail || r.statusText });
+    })
+    .catch((e) => graficosCache.set(t, { estado: "error", error: e.message }))
+    .finally(render);
+}
+
+const buscarCrit = (d, prefijo) => [...d.criterios, ...d.calidad_fundamental].find((c) => c.criterio.startsWith(prefijo));
+function badgeCrit(d, prefijo, etiqueta) {
+  const c = buscarCrit(d, prefijo);
+  if (!c) return "";
+  return `<span class="cb ${c.cumple ? "ok" : "ko"}" title="${esc(c.criterio)}">${c.cumple ? "✓" : "✕"} ${esc(etiqueta)}</span>`;
+}
+function tarjeta(t, id, titulo, badges, meta, legend = "", ancho = false) {
+  return `<div class="card chart-card${ancho ? " wide" : ""}">
+    <div class="ch-head"><h3>${titulo}</h3><div class="cbs">${badges}</div></div>
+    ${meta ? `<div class="meta">${meta}</div>` : ""}
+    ${legend ? `<div class="legend">${legend}</div>` : ""}
+    <div data-chart="${id}" data-t="${esc(t)}"></div>
+  </div>`;
+}
+const leyenda = (items) => items.map(([nombre, color, tipo]) =>
+  `<span><i class="sw ${tipo || "line"}" style="${tipo === "dash" ? "border-color" : "background"}:${color}"></i>${nombre}</span>`).join("");
+
+function estadoGraficos(t) {
+  const g = graficosCache.get(t);
+  if (!g || g.estado === "cargando") return `<div class="placeholder"><div class="spinner"></div> Cargando históricos de ${esc(t)}…</div>`;
+  if (g.estado === "error") return `<div class="placeholder">No se pudieron cargar los gráficos: ${esc(g.error)}</div>`;
+  return null;
+}
+
+function tecnicoHTML(d) {
+  const espera = estadoGraficos(d.ticker);
+  if (espera) return espera;
+  const g = graficosCache.get(d.ticker).data, t = d.ticker;
+  const rs = buscarCrit(d, "Fuerza Relativa");
+  let html = `<div class="charts">`;
+  html += tarjeta(t, "precio", "Precio y medias móviles (1 año)",
+    badgeCrit(d, "SMA50", "SMA50 > SMA200") + badgeCrit(d, "Rendimiento 1M", "1M > 0") + badgeCrit(d, "Rendimiento 3M", "3M > 0"),
+    "Tendencia alcista si la SMA50 está por encima de la SMA200. Las líneas verticales marcan el precio de referencia hace 1 y 3 meses.",
+    leyenda([["Cierre", "var(--s1)"], ["SMA50", "var(--s2)"], ["SMA200", "var(--s3)"]]), true);
+  html += tarjeta(t, "rsi", "RSI (14)", badgeCrit(d, "RSI", "40 < RSI < 75"),
+    "Zona objetivo entre 40 y 75: con impulso pero sin sobrecompra extrema.");
+  if (g.fuerza_relativa) html += tarjeta(t, "rs", `Fuerza relativa vs ${esc(g.fuerza_relativa.benchmark)}`, badgeCrit(d, "Fuerza Relativa", "≥ 80 % del rango"),
+    `Acción / índice, base 100 hace 1 año. Debe estar en el 20 % superior de su rango anual (ahora: ${rs?.valor != null ? fmtNum(rs.valor, 0) + " %" : "—"}).`);
+  html += `<div class="card chart-card wide"><div class="ch-head"><h3>Valoración y rentabilidad frente a su umbral</h3></div>
+    <div class="meta">La franja verde es la zona que exige la estrategia; la marca es el valor actual de la empresa.</div>
+    ${bulletsHTML(d)}</div>`;
+  return html + `</div>`;
+}
+
+function fundamentalHTML(d) {
+  const espera = estadoGraficos(d.ticker);
+  if (espera) return espera;
+  const g = graficosCache.get(d.ticker).data, t = d.ticker;
+  const crit = (p) => buscarCrit(d, p) || {};
+  let html = `<div class="charts">`;
+  if (g.ventas) {
+    const c = crit("Ventas");
+    html += tarjeta(t, "ventas", "Ventas anuales", badgeCrit(d, "Ventas", "Crecientes y resilientes"),
+      `CAGR ${fmtPct(c.cagr)} · exige CAGR > 5 %, como mucho 1 año de caída y ninguna peor que −10 %. Sobre cada barra, la variación anual.`);
+  }
+  if (g.margen_ebit) html += tarjeta(t, "margen", "Margen EBIT", badgeCrit(d, "Margen EBIT", "Sólido y estable"),
+    "Media ≥ 15 %, ningún año < 10 % y desviación ≤ 5 pp.",
+    leyenda([["Media mínima 15 %", "var(--ref)", "dash"], ["Suelo 10 %", "var(--critical)", "dash"]]));
+  if (g.caja) html += tarjeta(t, "caja", "Generación de caja", badgeCrit(d, "Caja", "OCF/FCF > 0 y FCF/BN ≥ 80 %"),
+    `OCF y FCF positivos todos los años; FCF acumulado ≥ 80 % del beneficio neto (ahora: ${crit("Caja").conversion_fcf_bn == null ? "no calculable" : fmtPct(crit("Caja").conversion_fcf_bn, 0)}).`,
+    leyenda([["Flujo operativo (OCF)", "var(--s1)", "box"], ["Flujo libre (FCF)", "var(--s2)", "box"], ["Beneficio neto", "var(--s3)", "box"]]));
+  if (g.roic) html += tarjeta(t, "roic", "ROIC", badgeCrit(d, "ROIC", "> 15 % sistemático"),
+    "NOPAT / (deuda + patrimonio − caja). > 15 % casi todos los años y nunca < 10 %.",
+    leyenda([["Objetivo 15 %", "var(--ref)", "dash"], ["Suelo 10 %", "var(--critical)", "dash"]]));
+  if (g.acciones) {
+    const sbc = g.sbc_ventas?.valores?.at(-1);
+    html += tarjeta(t, "acciones", "Acciones en circulación (base 100)", badgeCrit(d, "Sin dilución", "Dilución ≤ 1 %/año"),
+      `Variación anual: ${fmtPct(crit("Sin dilución").variacion_anual_acciones, 2, true)}${sbc != null ? ` · SBC / ventas último año: ${fmtPct(sbc)}` : ""}.`,
+      leyenda([["Acciones", "var(--s1)"], ["Límite +1 %/año", "var(--ref)", "dash"]]));
+  }
+  if (html === `<div class="charts">`) return `<div class="placeholder">Yahoo no tiene estados financieros anuales para ${esc(t)}.</div>`;
+  return html + `</div>`;
+}
+
+// ---- Bullets: valor actual frente a la zona objetivo ----
+const BULLETS = [
+  { p: "PER", n: "PER", v: (c) => c.valor, z: [30, 50], f: (v) => fmtNum(v, 1) + "x" },
+  { p: "Deuda Neta", n: "Deuda neta / EBITDA", v: (c) => c.valor, z: [null, 4], f: (v) => fmtNum(v, 2) + "x" },
+  { p: "ROE", n: "ROE", v: (c) => c.roe, z: [0.10, null], f: (v) => fmtPct(v) },
+  { p: "ROE", n: "ROA", v: (c) => c.roa, z: [0.05, null], f: (v) => fmtPct(v) },
+  { p: "Margen Operativo", n: "Margen operativo", v: (c) => c.valor, z: [0.15, null], f: (v) => fmtPct(v) },
+  { p: "Crecimiento", n: "Crecimiento ingresos", v: (c) => c.valor, z: [0.10, null], f: (v) => fmtPct(v) },
+  { p: "RSI", n: "RSI", v: (c) => c.valor, z: [40, 75], f: (v) => fmtNum(v, 1), dom: [0, 100] },
+  { p: "Fuerza Relativa", n: "Fuerza relativa", v: (c) => c.valor, z: [80, 100], f: (v) => fmtNum(v, 0) + " %", dom: [0, 100] },
+];
+function bulletsHTML(d) {
+  return `<div class="bullets">` + BULLETS.map((b) => {
+    const c = buscarCrit(d, b.p);
+    const v = c ? b.v(c) : null;
+    const [z0, z1] = b.z;
+    const cumple = v != null && (z0 == null || v >= z0) && (z1 == null || v <= z1);
+    const fin = z1 ?? z0 * 2;
+    let lo = b.dom ? b.dom[0] : Math.min(0, v ?? 0, z0 ?? 0);
+    let hi = b.dom ? b.dom[1] : Math.max(fin, (v ?? 0) * 1.1, (z0 ?? 0) * 1.5);
+    if (hi === lo) hi = lo + 1;
+    const pct = (x) => Math.max(0, Math.min(100, ((x - lo) / (hi - lo)) * 100));
+    const zl = pct(z0 ?? lo), zr = pct(z1 ?? hi);
+    const zonaTxt = z0 != null && z1 != null ? `${b.f(z0)} – ${b.f(z1)}` : z0 != null ? `> ${b.f(z0)}` : `< ${b.f(z1)}`;
+    return `<div class="bullet">
+      <span class="b-name">${b.n}<small>${zonaTxt}</small></span>
+      <span class="b-track"><i class="b-zone" style="left:${zl}%;width:${zr - zl}%"></i>
+        ${v != null ? `<i class="b-mark ${cumple ? "ok" : "ko"}" style="left:${pct(v)}%"></i>` : ""}
+        ${lo < 0 ? `<i class="b-zero" style="left:${pct(0)}%"></i>` : ""}</span>
+      <span class="b-val ${v == null ? "muted" : cumple ? "up" : "down"}">${v == null ? "sin dato" : (cumple ? "✓ " : "✕ ") + b.f(v)}${v != null && (v > hi || v < lo) ? " ⇥" : ""}</span>
+    </div>`;
+  }).join("") + `</div>`;
+}
+
+// ---- Dibujado de cada gráfico ----
+function dibujarGrafico(host) {
+  const t = host.dataset.t;
+  const g = graficosCache.get(t)?.data;
+  const d = filas.find((f) => f.data?.ticker === t)?.data;
+  if (!g || !d) return;
+  const mon = (v) => fmtMoney(v, g.divisa || d.divisa);
+  const fecha = (s) => new Date(s + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "2-digit" });
+  const mes = (s) => new Date(s + "T00:00:00").toLocaleDateString("es-ES", { month: "short", year: "2-digit" });
+  const pctEje = (v) => fmtNum(v * 100, 0) + " %";
+  const pctTip = (v) => fmtPct(v);
+
+  switch (host.dataset.chart) {
+    case "precio": {
+      const p = g.precio;
+      const vl = [];
+      if (p.ref_3m) vl.push({ i: p.fechas.indexOf(p.ref_3m), label: "−3M" });
+      if (p.ref_1m) vl.push({ i: p.fechas.indexOf(p.ref_1m), label: "−1M" });
+      return lineChart(host, {
+        x: p.fechas, xFmt: mes, tipX: fecha, yFmt: fmtEje, tipY: mon, height: 260,
+        series: [
+          { name: "Cierre", color: "var(--s1)", values: p.cierre },
+          { name: "SMA50", color: "var(--s2)", values: p.sma50 },
+          { name: "SMA200", color: "var(--s3)", values: p.sma200 },
+        ],
+        vlines: vl.filter((v) => v.i >= 0),
+      });
+    }
+    case "rsi":
+      return lineChart(host, {
+        x: g.rsi.fechas, xFmt: mes, tipX: fecha, yFmt: (v) => fmtNum(v, 0), tipY: (v) => fmtNum(v, 1),
+        domain: [0, 100], zone: { y0: g.rsi.min, y1: g.rsi.max },
+        series: [{ name: "RSI", color: "var(--s1)", values: g.rsi.valores }],
+      });
+    case "rs": {
+      const r = g.fuerza_relativa;
+      return lineChart(host, {
+        x: r.fechas, xFmt: mes, tipX: fecha, yFmt: (v) => fmtNum(v, 0), tipY: (v) => fmtNum(v, 1),
+        zone: { y0: r.umbral, y1: null },
+        refs: [{ y: r.umbral, label: "80 % del rango", color: "var(--ref)" }],
+        series: [{ name: "Fuerza relativa", color: "var(--s1)", values: r.ratio }],
+      });
+    }
+    case "ventas": {
+      const v = g.ventas.valores;
+      return barChart(host, {
+        labels: g.ventas.anios, yFmt: fmtBig, tipY: fmtBig,
+        series: [{ name: "Ventas", color: "var(--s1)", values: v }],
+        topLabels: v.map((x, i) => (i === 0 || v[i - 1] == null || x == null ? "" : (x >= v[i - 1] ? "+" : "") + fmtNum((x / v[i - 1] - 1) * 100, 1) + " %")),
+      });
+    }
+    case "margen":
+      return barChart(host, {
+        labels: g.margen_ebit.anios, yFmt: pctEje, tipY: pctTip,
+        series: [{ name: "Margen EBIT", color: "var(--s1)", values: g.margen_ebit.valores }],
+        refs: [{ y: 0.15, label: "15 %", color: "var(--ref)" }, { y: 0.10, label: "10 %", color: "var(--critical)" }],
+        topLabels: g.margen_ebit.valores.map((x) => (x == null ? "" : fmtNum(x * 100, 1) + " %")),
+      });
+    case "caja":
+      return barChart(host, {
+        labels: g.caja.anios, yFmt: fmtBig, tipY: fmtBig,
+        series: [
+          { name: "OCF", color: "var(--s1)", values: g.caja.ocf },
+          { name: "FCF", color: "var(--s2)", values: g.caja.fcf },
+          ...(g.caja.beneficio_neto ? [{ name: "Beneficio neto", color: "var(--s3)", values: g.caja.beneficio_neto }] : []),
+        ],
+      });
+    case "roic":
+      return barChart(host, {
+        labels: g.roic.anios, yFmt: pctEje, tipY: pctTip,
+        series: [{ name: "ROIC", color: "var(--s1)", values: g.roic.valores }],
+        refs: [{ y: 0.15, label: "15 %", color: "var(--ref)" }, { y: 0.10, label: "10 %", color: "var(--critical)" }],
+        topLabels: g.roic.valores.map((x) => (x == null ? "" : fmtNum(x * 100, 1) + " %")),
+      });
+    case "acciones": {
+      const a = g.acciones.valores, base = a[0];
+      return lineChart(host, {
+        x: g.acciones.anios, xFmt: (s) => s, tipX: (s) => s, yFmt: (v) => fmtNum(v, 1), tipY: (v) => fmtNum(v, 2),
+        markers: true, allTicks: true,
+        series: [
+          { name: "Acciones", color: "var(--s1)", values: a.map((x) => (x / base) * 100) },
+          { name: "Límite +1 %/año", color: "var(--ref)", dash: true, values: a.map((_, i) => 100 * Math.pow(1.01, i)) },
+        ],
+      });
+    }
+  }
+}
+
+// ---- Línea genérica ----
+function lineChart(host, o) {
+  const W = Math.max(300, host.clientWidth), H = o.height || 210;
+  const m = { t: 14, r: 16, b: 24, l: 50 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const n = o.x.length;
+  let lo, hi;
+  if (o.domain) [lo, hi] = o.domain;
+  else {
+    const vals = o.series.flatMap((s) => s.values).filter((v) => v != null);
+    (o.refs || []).forEach((r) => vals.push(r.y));
+    const a = Math.min(...vals), b = Math.max(...vals), pad = (b - a) * 0.08 || 1;
+    [lo, hi] = niceRange(a - pad, b + pad);
+  }
+  const X = (i) => m.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+  const Y = (v) => m.t + ih - ((v - lo) / (hi - lo)) * ih;
+  const camino = (vals) => { let d = "", pen = false; vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); pen = true; }); return d; };
+  const xIdx = o.allTicks ? o.x.map((_, i) => i) : Array.from({ length: 6 }, (_, k) => Math.round((k * (n - 1)) / 5));
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img">`;
+  ticks(lo, hi, 5).forEach((v) => { s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${o.yFmt(v)}</text>`; });
+  xIdx.forEach((i, k) => { const anchor = o.allTicks ? "middle" : k === 0 ? "start" : k === xIdx.length - 1 ? "end" : "middle"; s += `<text x="${X(i)}" y="${H - 6}" text-anchor="${anchor}">${o.xFmt(o.x[i])}</text>`; });
+  if (o.zone) {
+    const a = Y(Math.min(hi, o.zone.y1 ?? hi)), b = Y(Math.max(lo, o.zone.y0 ?? lo));
+    s += `<rect x="${m.l}" y="${a}" width="${iw}" height="${Math.max(0, b - a)}" fill="var(--good)" fill-opacity=".13"/>
+      <text x="${m.l + 6}" y="${a + 13}" style="fill:var(--text-good)">Zona objetivo</text>`;
+  }
+  (o.refs || []).forEach((r) => { s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(r.y)}" y2="${Y(r.y)}" stroke="${r.color}" stroke-width="1.5" stroke-dasharray="4 4"/>`; });
+  (o.vlines || []).forEach((v) => { s += `<line x1="${X(v.i)}" x2="${X(v.i)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--text-secondary)" stroke-dasharray="2 3"/><text x="${X(v.i) + 4}" y="${m.t + 10}">${v.label}</text>`; });
+  o.series.forEach((se) => {
+    s += `<path d="${camino(se.values)}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${se.dash ? ` stroke-dasharray="5 4"` : ""}/>`;
+    if (o.markers && !se.dash) se.values.forEach((v, i) => { if (v != null) s += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${se.color}" stroke="var(--surface-1)" stroke-width="2"/>`; });
+  });
+  s += `<g class="hover" style="display:none"><line class="hx" y1="${m.t}" y2="${m.t + ih}" stroke="var(--text-secondary)"/>${o.series.map((se) => `<circle r="4" fill="${se.color}" stroke="var(--surface-1)" stroke-width="2"/>`).join("")}</g>
+    <rect class="hit" x="${m.l}" y="0" width="${iw}" height="${m.t + ih}" fill="transparent"/></svg><div class="tip"></div>`;
+  host.innerHTML = s;
+
+  hover(host, W, (sx) => Math.max(0, Math.min(n - 1, Math.round(((sx - m.l) / iw) * (n - 1)))), (i, svg) => {
+    svg.querySelector(".hx").setAttribute("x1", X(i)); svg.querySelector(".hx").setAttribute("x2", X(i));
+    svg.querySelectorAll(".hover circle").forEach((c, k) => { const v = o.series[k].values[i]; c.style.display = v == null ? "none" : ""; if (v != null) { c.setAttribute("cx", X(i)); c.setAttribute("cy", Y(v)); } });
+    return { x: X(i), html: `<div class="t">${o.tipX(o.x[i])}</div>` + o.series.map((se) => `<div class="r"><span><i class="sw ${se.dash ? "dash" : "line"}" style="${se.dash ? "border-color" : "background"}:${se.color}"></i> ${se.name}</span><b>${se.values[i] == null ? "—" : o.tipY(se.values[i])}</b></div>`).join("") };
+  });
+}
+
+// ---- Barras genéricas (agrupadas si hay varias series) ----
+function barChart(host, o) {
+  const W = Math.max(300, host.clientWidth), H = o.height || 210;
+  const m = { t: o.topLabels ? 22 : 12, r: 16, b: 24, l: 50 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const n = o.labels.length, k = o.series.length;
+  const vals = o.series.flatMap((s) => s.values).filter((v) => v != null).concat(0, ...(o.refs || []).map((r) => r.y));
+  const a = Math.min(...vals), b = Math.max(...vals);
+  let [lo, hi] = niceRange(a < 0 ? a * 1.08 : 0, b > 0 ? b * 1.08 : 0);
+  if (a >= 0) lo = 0;
+  if (hi <= lo) hi = lo + 1;
+  const Y = (v) => m.t + ih - ((v - lo) / (hi - lo)) * ih;
+  const banda = iw / n, grupo = Math.min(banda * 0.7, k * 46), gap = 2;
+  const bw = (grupo - gap * (k - 1)) / k;
+  const x0 = (i) => m.l + i * banda + (banda - grupo) / 2;
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img">`;
+  ticks(lo, hi, 5).forEach((v) => { s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${o.yFmt(v)}</text>`; });
+  o.labels.forEach((l, i) => { s += `<text x="${m.l + i * banda + banda / 2}" y="${H - 6}" text-anchor="middle">${esc(l)}</text>`; });
+  o.series.forEach((se, j) => se.values.forEach((v, i) => {
+    if (v == null) return;
+    s += `<path d="${barra(x0(i) + j * (bw + gap), Y(0), Y(v), bw, 4)}" fill="${se.color}"/>`;
+  }));
+  s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--text-secondary)"/>`;
+  (o.refs || []).forEach((r) => { s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(r.y)}" y2="${Y(r.y)}" stroke="${r.color}" stroke-width="1.5" stroke-dasharray="4 4"/>`; });
+  if (o.topLabels) o.topLabels.forEach((t, i) => {
+    const v = o.series[0].values[i]; if (!t || v == null) return;
+    s += `<text x="${x0(i) + bw / 2}" y="${(v >= 0 ? Y(v) - 6 : Y(v) + 14)}" text-anchor="middle" style="fill:var(--text-primary)">${t}</text>`;
+  });
+  s += `<rect class="hl" y="${m.t}" height="${ih}" width="${banda}" fill="var(--text-secondary)" fill-opacity=".07" style="display:none"/>
+    <rect class="hit" x="${m.l}" y="0" width="${iw}" height="${m.t + ih}" fill="transparent"/></svg><div class="tip"></div>`;
+  host.innerHTML = s;
+
+  hover(host, W, (sx) => Math.max(0, Math.min(n - 1, Math.floor((sx - m.l) / banda))), (i, svg) => {
+    const hl = svg.querySelector(".hl"); hl.style.display = ""; hl.setAttribute("x", m.l + i * banda);
+    return { x: m.l + i * banda + banda / 2, html: `<div class="t">${esc(o.labels[i])}</div>` + o.series.map((se) => `<div class="r"><span><i class="sw" style="background:${se.color}"></i> ${se.name}</span><b>${se.values[i] == null ? "—" : o.tipY(se.values[i])}</b></div>`).join("") };
+  }, () => { host.querySelector(".hl").style.display = "none"; });
+}
+
+// Barra con el extremo de datos redondeado y anclada a la línea base
+function barra(x, yBase, yVal, w, r) {
+  const h = Math.abs(yBase - yVal); r = Math.min(r, w / 2, h);
+  if (yVal <= yBase) return `M${x},${yBase}V${yVal + r}Q${x},${yVal} ${x + r},${yVal}H${x + w - r}Q${x + w},${yVal} ${x + w},${yVal + r}V${yBase}Z`;
+  return `M${x},${yBase}V${yVal - r}Q${x},${yVal} ${x + r},${yVal}H${x + w - r}Q${x + w},${yVal} ${x + w},${yVal - r}V${yBase}Z`;
+}
+
+// Capa de hover compartida (ratón y táctil)
+function hover(host, W, indice, mostrar, ocultar) {
+  const svg = host.querySelector("svg"), tip = host.querySelector(".tip"), hit = svg.querySelector(".hit"), g = svg.querySelector(".hover");
+  const mover = (clientX) => {
+    const r = svg.getBoundingClientRect();
+    const i = indice((clientX - r.left) * (W / r.width));
+    if (g) g.style.display = "";
+    const { x, html } = mostrar(i, svg);
+    tip.innerHTML = html; tip.style.display = "block";
+    const px = (x / W) * r.width;
+    tip.style.left = (px > r.width * 0.6 ? px - tip.offsetWidth - 12 : px + 12) + "px";
+    tip.style.top = "6px";
+  };
+  hit.addEventListener("mousemove", (e) => mover(e.clientX));
+  hit.addEventListener("touchmove", (e) => { mover(e.touches[0].clientX); e.preventDefault(); }, { passive: false });
+  hit.addEventListener("mouseleave", () => { if (g) g.style.display = "none"; tip.style.display = "none"; ocultar && ocultar(); });
+}
+
+let abrirInicial = (qs.get("abrir") || "").toUpperCase().split(",").filter(Boolean);
+const pestanaInicial = ["tecnico", "fundamental"].includes(qs.get("tab")) ? qs.get("tab") : null;
+if (qs.get("tickers")) $("#form").requestSubmit();
+
+let resizeT;
+window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { document.querySelectorAll("[data-fan]").forEach(dibujarAbanico); document.querySelectorAll("[data-chart]").forEach(dibujarGrafico); }, 150); });
+</script>
+</body>
+</html>

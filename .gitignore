@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Copias y salidas generadas
+*.zip
+quantlab/results/

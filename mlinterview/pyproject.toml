@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mlinterview"
+version = "0.1.0"
+description = "Preguntas de entrevista de ML clásico (desbalance, interpretabilidad, selección de variables) como código con tests"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.1",
+  "scikit-learn>=1.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+mlinterview = "mlinterview.demo:main"
+
+[tool.setuptools]
+packages = ["mlinterview"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

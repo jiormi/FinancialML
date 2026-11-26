@@ -1,0 +1,261 @@
+{
+  "backends": [
+    {
+      "package": "arch",
+      "role": "GARCH, tests de ra\u00edz unitaria, bootstrap y test SPA",
+      "available": false,
+      "version": null
+    },
+    {
+      "package": "tick",
+      "role": "Procesos de Hawkes sobre eventos extremos",
+      "available": false,
+      "version": null
+    },
+    {
+      "package": "pysr",
+      "role": "Regresi\u00f3n simb\u00f3lica (requiere Julia)",
+      "available": false,
+      "version": null
+    },
+    {
+      "package": "mapie",
+      "role": "Intervalos conformales de predicci\u00f3n",
+      "available": true,
+      "version": "unknown"
+    }
+  ],
+  "backends_used": {
+    "volatility": "fallback-scipy",
+    "hawkes": "fallback-mle",
+    "symbolic": "fallback-stlsq",
+    "uncertainty": "mapie.SplitConformalRegressor"
+  },
+  "sample": {
+    "n_days": 3000,
+    "start": "2014-01-01",
+    "end": "2025-07-01",
+    "train_end": "2022-01-18",
+    "test_start": "2022-01-19",
+    "n_train_rows": 2074,
+    "n_test_rows": 895,
+    "horizon_days": 5
+  },
+  "volatility": {
+    "params": {
+      "mu": 0.02999,
+      "omega": 0.16896,
+      "alpha": 0.18829,
+      "gamma": 0.03431,
+      "beta": 0.76793,
+      "nu": 2.49461
+    },
+    "diagnostics": {
+      "loglik": -2597.061794922606,
+      "aic": 5206.123589845212,
+      "bic": 5240.021745587482,
+      "persistence": 0.9733745154695049,
+      "half_life_days": 25.685090796488694
+    },
+    "bootstrap": {
+      "ann_vol": {
+        "estimate": 0.1848759275225781,
+        "ci_low": 0.1643365878702867,
+        "ci_high": 0.2049211377519611,
+        "level": 0.95,
+        "block_length": 12.80579164987494,
+        "backend": "fallback"
+      },
+      "sharpe": {
+        "estimate": -0.6736111728404288,
+        "ci_low": -1.3141286888608157,
+        "ci_high": -0.018267437205021535,
+        "level": 0.95,
+        "block_length": 12.80579164987494,
+        "backend": "fallback"
+      }
+    }
+  },
+  "target_unit_root": {
+    "available": false,
+    "note": "instala arch para ADF/KPSS"
+  },
+  "hawkes": {
+    "backend": "fallback-mle",
+    "decay_beta_per_day": 0.1,
+    "kernel_half_life_days": 6.931471805599452,
+    "baseline_mu": {
+      "down": 0.0149,
+      "up": 0.00649
+    },
+    "adjacency": {
+      "down<-down": 0.2156,
+      "down<-up": 0.1133,
+      "up<-down": 0.0572,
+      "up<-up": 0.0
+    },
+    "branching_ratio": 0.2424,
+    "n_events_train": {
+      "down": 42,
+      "up": 16
+    },
+    "loglik": -297.178,
+    "decay_scan_loglik": {
+      "0.1": -297.178,
+      "0.25": -297.665,
+      "0.5": -299.011,
+      "1.0": -299.823,
+      "2.0": -299.62
+    },
+    "goodness_of_fit": {
+      "down": {
+        "ks_stat": 0.1033,
+        "ks_pvalue": 0.7227,
+        "mean_increment": 0.991
+      },
+      "up": {
+        "ks_stat": 0.1878,
+        "ks_pvalue": 0.5622,
+        "mean_increment": 0.9903
+      }
+    }
+  },
+  "symbolic": {
+    "expression": "-12.56 - 10.69\u00b7log(1+|log_rv5|) - 0.1286\u00b7log_rv22^2 + 13.52\u00b7log(1+|log_rv22|) + 0.08639\u00b7log_rv5*log_rv22",
+    "backend": "fallback-stlsq",
+    "complexity": 4
+  },
+  "forecast_oos": {
+    "symbolic": {
+      "mse_log": 0.921,
+      "qlike": 0.69183,
+      "r2_log": 0.25889
+    },
+    "garch": {
+      "mse_log": 0.9557,
+      "qlike": 0.77408,
+      "r2_log": 0.23097
+    },
+    "gbm": {
+      "mse_log": 0.96657,
+      "qlike": 0.79212,
+      "r2_log": 0.22223
+    },
+    "har_garch_hawkes": {
+      "mse_log": 0.97108,
+      "qlike": 0.79082,
+      "r2_log": 0.2186
+    },
+    "har": {
+      "mse_log": 0.9752,
+      "qlike": 0.78872,
+      "r2_log": 0.21529
+    }
+  },
+  "linear_coefficients": {
+    "log_garch": 0.3061,
+    "log_rv1": 0.034,
+    "log_rv5": 0.2389,
+    "log_rv22": 0.1659,
+    "hawkes_down": -54.2991,
+    "hawkes_up": 160.4378
+  },
+  "spa_vs_garch": {
+    "mean_loss_benchmark": 0.9557043078855817,
+    "mean_loss_models": {
+      "har": 0.975196,
+      "har_garch_hawkes": 0.971079,
+      "gbm": 0.966568,
+      "symbolic": 0.921005
+    },
+    "backend": "fallback-DM-Bonferroni",
+    "pvalue_consistent": 0.4017446046742039,
+    "dm_pvalues": {
+      "har": 0.7620242610145621,
+      "har_garch_hawkes": 0.7005678308402653,
+      "gbm": 0.6135373984627913,
+      "symbolic": 0.10043615116855098
+    }
+  },
+  "uncertainty": {
+    "gbm_split": {
+      "coverage": 0.9541899441340782,
+      "mean_width": 4.2295470877816115,
+      "backend": "mapie.SplitConformalRegressor",
+      "n_calibration": 518
+    },
+    "linear_split": {
+      "coverage": 0.9564245810055866,
+      "mean_width": 4.407561267723936,
+      "backend": "mapie.SplitConformalRegressor",
+      "n_calibration": 518
+    },
+    "symbolic_split": {
+      "coverage": 0.9575418994413408,
+      "mean_width": 4.351174864568975,
+      "backend": "mapie.SplitConformalRegressor",
+      "n_calibration": 518
+    },
+    "linear_aci": {
+      "coverage": 0.9083798882681564,
+      "mean_width": 3.5860812045849237,
+      "backend": "mapie.TimeSeriesRegressor(aci)",
+      "infinite_bounds_share": 0.0
+    },
+    "gbm_aci": {
+      "coverage": 0.9016759776536313,
+      "mean_width": 3.5109816339806352,
+      "backend": "mapie.TimeSeriesRegressor(aci)",
+      "infinite_bounds_share": 0.0
+    }
+  },
+  "config": {
+    "horizon": 5,
+    "test_fraction": 0.3,
+    "seed": 42,
+    "volatility": {
+      "p": 1,
+      "o": 1,
+      "q": 1,
+      "dist": "t",
+      "scale": 100.0,
+      "bootstrap_reps": 1000
+    },
+    "events": {
+      "threshold": 2.0,
+      "decays": [
+        0.1,
+        0.25,
+        0.5,
+        1.0,
+        2.0
+      ],
+      "jitter_seed": 7
+    },
+    "symbolic": {
+      "niterations": 40,
+      "maxsize": 20,
+      "binary_operators": [
+        "+",
+        "-",
+        "*",
+        "/"
+      ],
+      "unary_operators": [
+        "exp",
+        "log",
+        "sqrt",
+        "abs"
+      ],
+      "max_rows": 2000,
+      "random_state": 0
+    },
+    "uncertainty": {
+      "confidence_level": 0.9,
+      "calib_fraction": 0.25,
+      "n_resamplings": 20,
+      "aci_gamma": 0.01,
+      "update_every": 5
+    }
+  }
+}

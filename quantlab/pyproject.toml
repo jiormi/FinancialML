@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quantlab"
+version = "0.1.0"
+description = "Pipeline de research cuantitativo: arch + tick + PySR + MAPIE"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.1",
+  "scipy>=1.11",
+  "scikit-learn>=1.4",
+  "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+arch = ["arch>=7.0"]
+tick = ["tick>=0.8"]
+pysr = ["pysr>=1.0"]          # descarga Julia la primera vez que se importa
+mapie = ["mapie>=1.0"]
+data = ["yfinance", "pyarrow"]
+all = ["arch>=7.0", "tick>=0.8", "pysr>=1.0", "mapie>=1.0", "yfinance", "pyarrow"]
+dev = ["pytest"]
+
+[project.scripts]
+quantlab = "quantlab.cli:main"
+
+[tool.setuptools]
+packages = ["quantlab"]

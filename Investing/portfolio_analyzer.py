@@ -14,28 +14,28 @@ warnings.filterwarnings(
 )
 
 
-def generar_dashboard_riesgo(
+def plot_risk_dashboard(
     tickers,
-    pesos_actuales,
-    pesos_optimos,
-    retornos_diarios,
-    matriz_corr,
-    trayectorias_mc,
-    valor_total,
+    current_weights,
+    optimal_weights,
+    daily_returns,
+    corr_matrix,
+    mc_paths,
+    total_value,
     var_95_usd,
 ):
-    """Genera un dashboard visual de 4 cuadrantes con los resultados del análisis de riesgo."""
+    """Draw a 4-panel dashboard with the results of the risk analysis."""
     plt.style.use("dark_background")
     fig, axes = plt.subplots(2, 2, figsize=(15, 10), facecolor="#0f172a")
     fig.suptitle(
-        f"DASHBOARD CUANTITATIVO DE RIESGO Y CARTERA (Capital: ${valor_total:,.2f})",
+        f"QUANTITATIVE RISK AND PORTFOLIO DASHBOARD (Capital: ${total_value:,.2f})",
         fontsize=16,
         fontweight="bold",
         color="#f8fafc",
         y=0.98,
     )
 
-    # 1. CUADRANTE 1: Comparativa de Pesos
+    # 1. PANEL 1: Weights comparison
     ax1 = axes[0, 0]
     ax1.set_facecolor("#1e293b")
     x = np.arange(len(tickers))
@@ -43,35 +43,35 @@ def generar_dashboard_riesgo(
 
     ax1.bar(
         x - width / 2,
-        pesos_actuales * 100,
+        current_weights * 100,
         width,
-        label="Actual",
+        label="Current",
         color="#38bdf8",
     )
     ax1.bar(
         x + width / 2,
-        pesos_optimos * 100,
+        optimal_weights * 100,
         width,
-        label="Óptimo (Sharpe)",
+        label="Optimal (Sharpe)",
         color="#4ade80",
     )
     ax1.set_title(
-        "1. Rebalanceo de Pesos (%)",
+        "1. Weight Rebalancing (%)",
         color="#f8fafc",
         fontsize=12,
         fontweight="bold",
     )
     ax1.set_xticks(x)
     ax1.set_xticklabels(tickers, color="#cbd5e1")
-    ax1.set_ylabel("Porcentaje (%)", color="#cbd5e1")
+    ax1.set_ylabel("Percentage (%)", color="#cbd5e1")
     ax1.legend(facecolor="#0f172a", edgecolor="none", labelcolor="#f8fafc")
     ax1.grid(axis="y", alpha=0.15)
 
-    # 2. CUADRANTE 2: Matriz de Correlación
+    # 2. PANEL 2: Correlation matrix
     ax2 = axes[0, 1]
     ax2.set_facecolor("#1e293b")
     sns.heatmap(
-        matriz_corr,
+        corr_matrix,
         annot=True,
         fmt=".2f",
         cmap="coolwarm",
@@ -81,19 +81,19 @@ def generar_dashboard_riesgo(
         annot_kws={"size": 10, "weight": "bold"},
     )
     ax2.set_title(
-        "2. Matriz de Correlación de Activos",
+        "2. Asset Correlation Matrix",
         color="#f8fafc",
         fontsize=12,
         fontweight="bold",
     )
 
-    # 3. CUADRANTE 3: Distribución de Retornos y VaR (95%)
+    # 3. PANEL 3: Return distribution and VaR (95%)
     ax3 = axes[1, 0]
     ax3.set_facecolor("#1e293b")
-    retornos_cartera_usd = retornos_diarios.dot(pesos_actuales) * valor_total
+    portfolio_returns_usd = daily_returns.dot(current_weights) * total_value
 
     ax3.hist(
-        retornos_cartera_usd,
+        portfolio_returns_usd,
         bins=50,
         color="#3b82f6",
         alpha=0.6,
@@ -108,32 +108,32 @@ def generar_dashboard_riesgo(
         label=f"VaR 95% 1D: -${var_95_usd:,.0f}",
     )
     ax3.set_title(
-        "3. Distribución de P&L Diario y VaR Limite",
+        "3. Daily P&L Distribution and VaR Limit",
         color="#f8fafc",
         fontsize=12,
         fontweight="bold",
     )
-    ax3.set_xlabel("Ganancia / Pérdida Diaria ($)", color="#cbd5e1")
+    ax3.set_xlabel("Daily Profit / Loss ($)", color="#cbd5e1")
     ax3.legend(facecolor="#0f172a", edgecolor="none", labelcolor="#f8fafc")
     ax3.grid(alpha=0.15)
 
-    # 4. CUADRANTE 4: Proyecciones Monte Carlo (1 año)
+    # 4. PANEL 4: Monte Carlo projections (1 year)
     ax4 = axes[1, 1]
     ax4.set_facecolor("#1e293b")
-    horizonte = trayectorias_mc.shape[1] - 1
-    t = np.arange(horizonte + 1)
+    horizon = mc_paths.shape[1] - 1
+    t = np.arange(horizon + 1)
 
-    # Dibujar 100 trayectorias aleatorias como fondo
-    indices_muestra = np.random.choice(
-        trayectorias_mc.shape[0], 100, replace=False
+    # Draw 100 random paths as background
+    sample_idx = np.random.choice(
+        mc_paths.shape[0], 100, replace=False
     )
-    for i in indices_muestra:
-        ax4.plot(t, trayectorias_mc[i, :], color="#38bdf8", alpha=0.08)
+    for i in sample_idx:
+        ax4.plot(t, mc_paths[i, :], color="#38bdf8", alpha=0.08)
 
     # Percentiles P10, P50, P90
-    p10 = np.percentile(trayectorias_mc, 10, axis=0)
-    p50 = np.percentile(trayectorias_mc, 50, axis=0)
-    p90 = np.percentile(trayectorias_mc, 90, axis=0)
+    p10 = np.percentile(mc_paths, 10, axis=0)
+    p50 = np.percentile(mc_paths, 50, axis=0)
+    p90 = np.percentile(mc_paths, 90, axis=0)
 
     ax4.plot(
         t,
@@ -148,7 +148,7 @@ def generar_dashboard_riesgo(
         color="#10b981",
         linewidth=2,
         linestyle="--",
-        label=f"Optimista (P90): ${p90[-1]:,.0f}",
+        label=f"Optimistic (P90): ${p90[-1]:,.0f}",
     )
     ax4.plot(
         t,
@@ -156,15 +156,15 @@ def generar_dashboard_riesgo(
         color="#ef4444",
         linewidth=2,
         linestyle="--",
-        label=f"Pesimista (P10): ${p10[-1]:,.0f}",
+        label=f"Pessimistic (P10): ${p10[-1]:,.0f}",
     )
     ax4.set_title(
-        "4. Proyección Monte Carlo a 1 Año (Simulación)",
+        "4. 1-Year Monte Carlo Projection (Simulation)",
         color="#f8fafc",
         fontsize=12,
         fontweight="bold",
     )
-    ax4.set_xlabel("Días Bursátiles", color="#cbd5e1")
+    ax4.set_xlabel("Trading Days", color="#cbd5e1")
     ax4.set_ylabel("Capital ($)", color="#cbd5e1")
     ax4.legend(facecolor="#0f172a", edgecolor="none", labelcolor="#f8fafc")
     ax4.grid(alpha=0.15)
@@ -173,65 +173,65 @@ def generar_dashboard_riesgo(
     plt.show()
 
 
-def analizar_cartera_avanzada(
-    posiciones: dict,
-    periodo: str = "2y",
-    tasa_libre_riesgo: float = 0.03,
-    horizonte_dias: int = 252,
-    num_simulaciones: int = 10000,
+def analyse_portfolio(
+    positions: dict,
+    period: str = "2y",
+    risk_free_rate: float = 0.03,
+    horizon_days: int = 252,
+    n_simulations: int = 10000,
 ):
-    tickers = list(posiciones.keys())
-    cantidades = np.array(list(posiciones.values()))
+    tickers = list(positions.keys())
+    quantities = np.array(list(positions.values()))
 
-    print("Obteniendo datos de mercado desde Yahoo Finance...\n")
+    print("Fetching market data from Yahoo Finance...\n")
 
-    datos = yf.download(tickers, period=periodo)["Close"]
-    if isinstance(datos, pd.Series):
-        datos = datos.to_frame()
-    datos = datos[tickers].dropna()
+    data = yf.download(tickers, period=period)["Close"]
+    if isinstance(data, pd.Series):
+        data = data.to_frame()
+    data = data[tickers].dropna()
 
-    # 1. Posición Actual
-    ultimos_precios = datos.iloc[-1].values
-    valores_posicion = ultimos_precios * cantidades
-    valor_total = np.sum(valores_posicion)
-    pesos_actuales = valores_posicion / valor_total
+    # 1. Current position
+    last_prices = data.iloc[-1].values
+    position_values = last_prices * quantities
+    total_value = np.sum(position_values)
+    current_weights = position_values / total_value
 
-    # 2. Rendimientos, Covarianza y Correlación
-    retornos_diarios = datos.pct_change().dropna()
-    mu_diario = retornos_diarios.mean()
-    mu_anual = (1 + mu_diario) ** 252 - 1
-    cov_diaria = retornos_diarios.cov()
-    cov_anual = cov_diaria * 252
-    matriz_corr = retornos_diarios.corr()
+    # 2. Returns, covariance and correlation
+    daily_returns = data.pct_change().dropna()
+    mu_daily = daily_returns.mean()
+    mu_annual = (1 + mu_daily) ** 252 - 1
+    cov_daily = daily_returns.cov()
+    cov_annual = cov_daily * 252
+    corr_matrix = daily_returns.corr()
 
-    # Métricas Actuales
-    ret_cartera_actual = np.dot(pesos_actuales, mu_anual)
-    vol_cartera_actual = np.sqrt(
-        np.dot(pesos_actuales.T, np.dot(cov_anual, pesos_actuales))
+    # Current metrics
+    current_return = np.dot(current_weights, mu_annual)
+    current_vol = np.sqrt(
+        np.dot(current_weights.T, np.dot(cov_annual, current_weights))
     )
 
-    sharpe_actual = (
-        ret_cartera_actual - tasa_libre_riesgo
-    ) / vol_cartera_actual
+    current_sharpe = (
+        current_return - risk_free_rate
+    ) / current_vol
 
     # 3. Value at Risk (VaR 95% 1D)
     z_95 = norm.ppf(0.95)
-    vol_diaria_cartera = vol_cartera_actual / np.sqrt(252)
+    portfolio_daily_vol = current_vol / np.sqrt(252)
 
-    var_95_1d_pct = z_95 * vol_diaria_cartera - (ret_cartera_actual / 252)
-    var_95_1d_usd = valor_total * var_95_1d_pct
-    var_95_10d_usd = var_95_1d_usd * np.sqrt(10)  # Escalado raíz del tiempo
+    var_95_1d_pct = z_95 * portfolio_daily_vol - (current_return / 252)
+    var_95_1d_usd = total_value * var_95_1d_pct
+    var_95_10d_usd = var_95_1d_usd * np.sqrt(10)  # square-root-of-time scaling
 
-    # B) VaR Histórico (Percentil 5% de retornos reales)
-    retornos_cartera_historicos = retornos_diarios.dot(pesos_actuales)
-    var_95_hist_pct = -np.percentile(retornos_cartera_historicos, 5)
-    var_95_hist_usd = valor_total * var_95_hist_pct
+    # B) Historical VaR (5th percentile of actual returns)
+    historical_portfolio_returns = daily_returns.dot(current_weights)
+    var_95_hist_pct = -np.percentile(historical_portfolio_returns, 5)
+    var_95_hist_usd = total_value * var_95_hist_pct
 
-    # 4. Optimización de Pesos (Sharpe)
+    # 4. Weight optimisation (Sharpe)
     def minus_sharpe(w):
-        r = np.dot(w, mu_anual)
-        v = np.sqrt(np.dot(w.T, np.dot(cov_anual, w)))
-        return -(r - tasa_libre_riesgo) / v
+        r = np.dot(w, mu_annual)
+        v = np.sqrt(np.dot(w.T, np.dot(cov_annual, w)))
+        return -(r - risk_free_rate) / v
 
     constraints = {"type": "eq", "fun": lambda w: np.sum(w) - 1.0}
     bounds = tuple((0.0, 1.0) for _ in range(len(tickers)))
@@ -240,120 +240,120 @@ def analizar_cartera_avanzada(
     res_opt = minimize(
         minus_sharpe, w0, method="SLSQP", bounds=bounds, constraints=constraints
     )
-    pesos_optimos = res_opt.x
-    ret_opt = np.dot(pesos_optimos, mu_anual)
-    vol_opt = np.sqrt(np.dot(pesos_optimos.T, np.dot(cov_anual, pesos_optimos)))
-    sharpe_opt = (ret_opt - tasa_libre_riesgo) / vol_opt
+    optimal_weights = res_opt.x
+    opt_return = np.dot(optimal_weights, mu_annual)
+    opt_vol = np.sqrt(np.dot(optimal_weights.T, np.dot(cov_annual, optimal_weights)))
+    opt_sharpe = (opt_return - risk_free_rate) / opt_vol
 
-    # 5. Proyecciones Monte Carlo
+    # 5. Monte Carlo projections
     dt = 1 / 252
-    mu_sim = ret_cartera_actual
-    vol_sim = vol_cartera_actual
+    mu_sim = current_return
+    vol_sim = current_vol
 
-    Z = np.random.normal(0, 1, (num_simulaciones, horizonte_dias))
+    Z = np.random.normal(0, 1, (n_simulations, horizon_days))
     drift = (mu_sim - 0.5 * vol_sim**2) * dt
     shock = vol_sim * np.sqrt(dt) * Z
-    retornos_simulados = np.exp(drift + shock)
+    simulated_returns = np.exp(drift + shock)
 
-    trayectorias = np.zeros((num_simulaciones, horizonte_dias + 1))
-    trayectorias[:, 0] = valor_total
-    for t in range(1, horizonte_dias + 1):
-        trayectorias[:, t] = trayectorias[:, t - 1] * retornos_simulados[:, t - 1]
+    paths = np.zeros((n_simulations, horizon_days + 1))
+    paths[:, 0] = total_value
+    for t in range(1, horizon_days + 1):
+        paths[:, t] = paths[:, t - 1] * simulated_returns[:, t - 1]
 
-    # Generar Panel de Gráficos
-    generar_dashboard_riesgo(
+    # Draw the charts dashboard
+    plot_risk_dashboard(
         tickers=tickers,
-        pesos_actuales=pesos_actuales,
-        pesos_optimos=pesos_optimos,
-        retornos_diarios=retornos_diarios,
-        matriz_corr=matriz_corr,
-        trayectorias_mc=trayectorias,
-        valor_total=valor_total,
+        current_weights=current_weights,
+        optimal_weights=optimal_weights,
+        daily_returns=daily_returns,
+        corr_matrix=corr_matrix,
+        mc_paths=paths,
+        total_value=total_value,
         var_95_usd=var_95_1d_usd,
     )
 
-    valores_finales = trayectorias[:, -1]
-    pesimista_p10 = np.percentile(valores_finales, 10)
-    neutral_p50 = np.percentile(valores_finales, 50)
-    optimista_p90 = np.percentile(valores_finales, 90)
+    final_values = paths[:, -1]
+    pessimistic_p10 = np.percentile(final_values, 10)
+    neutral_p50 = np.percentile(final_values, 50)
+    optimistic_p90 = np.percentile(final_values, 90)
 
     # ------------------------------------------------------------------
-    # MOSTRAR RESULTADOS EN CONSOLA
+    # PRINT RESULTS TO THE CONSOLE
     # ------------------------------------------------------------------
     print("=" * 70)
-    print(f"1. RESUMEN DE POSICIONES Y PESOS (Valor Total: ${valor_total:,.2f})")
+    print(f"1. POSITIONS AND WEIGHTS SUMMARY (Total value: ${total_value:,.2f})")
     print("=" * 70)
     df_pos = pd.DataFrame(
         {
-            "Acciones": cantidades,
-            "Precio Actual": ultimos_precios,
-            "Valor Total ($)": valores_posicion,
-            "Peso Actual (%)": pesos_actuales * 100,
-            "Peso Óptimo (%)": pesos_optimos * 100,
+            "Shares": quantities,
+            "Current Price": last_prices,
+            "Total Value ($)": position_values,
+            "Current Weight (%)": current_weights * 100,
+            "Optimal Weight (%)": optimal_weights * 100,
         },
         index=tickers,
     )
     print(df_pos.round(2).to_string())
 
     print("\n" + "=" * 70)
-    print("2. MÉTRICAS DE RIESGO: VALUE AT RISK (VaR Al 95% Confianza)")
+    print("2. RISK METRICS: VALUE AT RISK (VaR at 95% confidence)")
     print("=" * 70)
     print(
-        "VaR Paramétrico (1 día):   "
-        f" ${var_95_1d_usd:,.2f} ({var_95_1d_pct*100:.2f}% de la cartera)"
+        "Parametric VaR (1 day):   "
+        f" ${var_95_1d_usd:,.2f} ({var_95_1d_pct*100:.2f}% of the portfolio)"
     )
     print(
-        "VaR Paramétrico (10 días): "
-        f" ${var_95_10d_usd:,.2f} ({var_95_10d_usd/valor_total*100:.2f}% de la"
-        " cartera)"
+        "Parametric VaR (10 days): "
+        f" ${var_95_10d_usd:,.2f} ({var_95_10d_usd/total_value*100:.2f}% of the"
+        " portfolio)"
     )
     print(
-        "VaR Histórico (1 día):     "
-        f" ${var_95_hist_usd:,.2f} ({var_95_hist_pct*100:.2f}% de la cartera)"
+        "Historical VaR (1 day):   "
+        f" ${var_95_hist_usd:,.2f} ({var_95_hist_pct*100:.2f}% of the portfolio)"
     )
 
     print("\n" + "=" * 70)
-    print("3. REBALANCEO: CARTERA ACTUAL VS CARTERA OPTIMIZADA")
+    print("3. REBALANCING: CURRENT VS OPTIMISED PORTFOLIO")
     print("=" * 70)
     print(
-        f"Retorno Anual Esperado:  Actual: {ret_cartera_actual*100:.2f}%  |"
-        f"  Óptimo: {ret_opt*100:.2f}%"
+        f"Expected annual return:  Current: {current_return*100:.2f}%  |"
+        f"  Optimal: {opt_return*100:.2f}%"
     )
     print(
-        f"Volatilidad (Riesgo):    Actual: {vol_cartera_actual*100:.2f}%  |"
-        f"  Óptimo: {vol_opt*100:.2f}%"
+        f"Volatility (risk):       Current: {current_vol*100:.2f}%  |"
+        f"  Optimal: {opt_vol*100:.2f}%"
     )
     print(
-        f"Ratio de Sharpe (Rf=3%): Actual: {sharpe_actual:.2f}   |  Óptimo:"
-        f" {sharpe_opt:.2f}"
+        f"Sharpe ratio (Rf=3%):    Current: {current_sharpe:.2f}   |  Optimal:"
+        f" {opt_sharpe:.2f}"
     )
 
     print("\n" + "=" * 70)
     print(
-        f"4. PROYECCIÓN A 1 AÑO (MONTE CARLO - {num_simulaciones:,} RUTAS)"
+        f"4. 1-YEAR PROJECTION (MONTE CARLO - {n_simulations:,} PATHS)"
     )
     print("=" * 70)
     print(
-        "Escenario Pesimista (Percentil 10): "
-        f" ${pesimista_p10:,.2f} ({(pesimista_p10/valor_total - 1)*100:+.2f}%)"
+        "Pessimistic scenario (10th percentile): "
+        f" ${pessimistic_p10:,.2f} ({(pessimistic_p10/total_value - 1)*100:+.2f}%)"
     )
     print(
-        "Escenario Neutral   (Percentil 50): "
-        f" ${neutral_p50:,.2f} ({(neutral_p50/valor_total - 1)*100:+.2f}%)"
+        "Neutral scenario     (50th percentile): "
+        f" ${neutral_p50:,.2f} ({(neutral_p50/total_value - 1)*100:+.2f}%)"
     )
     print(
-        "Escenario Optimista (Percentil 90): "
-        f" ${optimista_p90:,.2f} ({(optimista_p90/valor_total - 1)*100:+.2f}%)"
+        "Optimistic scenario  (90th percentile): "
+        f" ${optimistic_p90:,.2f} ({(optimistic_p90/total_value - 1)*100:+.2f}%)"
     )
 
 
 # ==========================================
-# EJECUCIÓN
+# RUN
 # ==========================================
 if __name__ == "__main__":
-    mi_cartera = {
-        "ANET": 1, 
-        "GOOG": 2, 
-        "NVDA": 1, 
+    my_portfolio = {
+        "ANET": 1,
+        "GOOG": 2,
+        "NVDA": 1,
         }
-    analizar_cartera_avanzada(posiciones=mi_cartera, periodo="2y")
+    analyse_portfolio(positions=my_portfolio, period="2y")

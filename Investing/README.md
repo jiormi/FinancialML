@@ -1,37 +1,37 @@
-# Screener de Inversión
+# Stock Screener
 
-Aplicación web para filtrar empresas cotizadas con una estrategia cuantitativa de 19 criterios y proyectar su precio con simulación Monte Carlo. Los datos se descargan de Yahoo Finance mediante [yfinance](https://github.com/ranaroussi/yfinance).
+A web app that screens listed companies against a 19-criterion quantitative strategy and projects their price with Monte Carlo simulation. Data comes from Yahoo Finance via [yfinance](https://github.com/ranaroussi/yfinance).
 
-> **Aviso:** proyecto personal y educativo. Nada de lo que muestra es asesoramiento financiero.
+> **Disclaimer:** personal, educational project. Nothing it shows is financial advice.
 
-![Ranking y proyección](docs/resumen.png)
+![Ranking and projection](docs/summary.png)
 
-## Qué hace
+## What it does
 
-Para cada ticker que le pases (por ejemplo `DELL, ASML.AS, MC.PA`):
+For every ticker you give it (e.g. `DELL, ASML.AS, MC.PA`):
 
-- **Puntúa 19 criterios** y da un veredicto: *apto* (≥ 80 %), *posible candidato* (≥ 70 %) o *no apto*.
-  - **Mercado y técnico:** capitalización > 2B, PER entre 30 y 50, SMA50 > SMA200, RSI entre 40 y 75, rendimiento positivo a 1 y 3 meses, fuerza relativa frente al S&P 500 / STOXX 600.
-  - **Balance y rentabilidad:** deuda neta / EBITDA < 4, ROE > 10 % y ROA > 5 %, FCF positivo, consenso de analistas, sin resultados en los próximos 14 días, crecimiento de ingresos > 10 %, margen operativo > 15 %.
-  - **Calidad del negocio (histórico anual):** ventas crecientes y resilientes, margen EBIT estable, conversión real a caja, ROIC > 15 % sostenido y ausencia de dilución.
-- **Proyecta el precio** a 3, 6 o 12 meses con 2.000–50.000 simulaciones. El modelo se elige automáticamente: Merton jump-diffusion si la serie tiene colas pesadas o saltos, y GBM con drift CAPM + momentum si no.
-- **Dibuja cada criterio frente a su umbral:** precio y medias móviles, RSI, fuerza relativa, ventas, márgenes, caja, ROIC, dilución…
+- **Scores 19 criteria** and returns a verdict: *pass* (≥ 80%), *candidate* (≥ 70%) or *fail*.
+  - **Market and technicals:** market cap > 2B, P/E between 30 and 50, SMA50 > SMA200, RSI between 40 and 75, positive 1- and 3-month returns, relative strength vs the S&P 500 / STOXX 600.
+  - **Balance sheet and profitability:** net debt / EBITDA < 4, ROE > 10% and ROA > 5%, positive FCF, analyst consensus, no earnings in the next 14 days, revenue growth > 10%, operating margin > 15%.
+  - **Business quality (annual history):** growing and resilient revenue, stable EBIT margin, real cash conversion, ROIC consistently > 15%, and no share dilution.
+- **Projects the price** 3, 6 or 12 months out with 2,000–50,000 simulations. The model is picked automatically: Merton jump-diffusion if the series has fat tails or jumps, otherwise GBM with a CAPM drift plus momentum.
+- **Charts every criterion against its threshold:** price and moving averages, RSI, relative strength, revenue, margins, cash, ROIC, dilution…
 
-| Gráficos técnicos | Gráficos fundamentales |
+| Technical charts | Fundamental charts |
 |---|---|
-| ![](docs/graficos-tecnicos.png) | ![](docs/graficos-fundamentales.png) |
+| ![](docs/technical-charts.png) | ![](docs/fundamental-charts.png) |
 
-## Cómo arrancarla
+## Getting started
 
-Solo necesitas [Docker](https://www.docker.com/products/docker-desktop/).
+All you need is [Docker](https://www.docker.com/products/docker-desktop/).
 
-**Opción A: imagen ya construida** (la más rápida):
+**Option A: pre-built image** (fastest):
 
 ```bash
-docker run -d -p 8001:8001 --name screener ghcr.io/jiormi/screener-inversion:latest
+docker run -d -p 8001:8001 --name screener ghcr.io/jiormi/stock-screener:latest
 ```
 
-**Opción B: construir desde el código:**
+**Option B: build from source:**
 
 ```bash
 git clone https://github.com/jiormi/FinancialML.git
@@ -39,69 +39,70 @@ cd FinancialML/Investing
 docker compose up -d --build
 ```
 
-En ambos casos, abre **http://localhost:8001**. Si el puerto está ocupado, usa otro: `-p 9000:8001` en la opción A, o `HOST_PORT=9000 docker compose up -d` en la B.
+Either way, open **http://localhost:8001**. If the port is taken, use another one: `-p 9000:8001` with option A, or `HOST_PORT=9000 docker compose up -d` with option B.
 
-**Sin Docker** (Python 3.11+):
+**Without Docker** (Python 3.11+):
 
 ```bash
 pip install -r requirements.txt
 python api.py            # http://127.0.0.1:8001
 ```
 
-## Parar, actualizar y desinstalar
+## Stop, update and uninstall
 
-Con `-d` la app sigue funcionando en segundo plano aunque cierres la terminal o el navegador. Sin hacer nada consume poco (unos 200 MB de RAM y casi nada de CPU), pero lo normal es pararla cuando no la uses.
+With `-d` the app keeps running in the background even if you close the terminal or the browser. When idle it uses little (about 200 MB of RAM and almost no CPU), but you will usually want to stop it when you are not using it.
 
-| Quiero… | Opción A (`docker run`) | Opción B (`docker compose`, desde `Investing/`) |
+| I want to… | Option A (`docker run`) | Option B (`docker compose`, from `Investing/`) |
 |---|---|---|
-| Pararla por ahora | `docker stop screener` | `docker compose stop` |
-| Volver a usarla (sin descargar nada) | `docker start screener` | `docker compose start` |
-| Borrar el contenedor | `docker rm -f screener` | `docker compose down` |
-| Desinstalarla del todo (libera ~700 MB) | `docker rm -f screener`<br>`docker rmi ghcr.io/jiormi/screener-inversion` | `docker compose down --rmi all` |
+| Stop it for now | `docker stop screener` | `docker compose stop` |
+| Use it again (no download) | `docker start screener` | `docker compose start` |
+| Remove the container | `docker rm -f screener` | `docker compose down` |
+| Uninstall completely (frees ~700 MB) | `docker rm -f screener`<br>`docker rmi ghcr.io/jiormi/stock-screener` | `docker compose down --rmi all` |
 
-**Actualizar a la última versión:**
+**Update to the latest version:**
 
 ```bash
-# Opción A
+# Option A
 docker rm -f screener
-docker pull ghcr.io/jiormi/screener-inversion
-docker run -d -p 8001:8001 --name screener ghcr.io/jiormi/screener-inversion
+docker pull ghcr.io/jiormi/stock-screener
+docker run -d -p 8001:8001 --name screener ghcr.io/jiormi/stock-screener
 
-# Opción B
+# Option B
 git pull
 docker compose up -d --build
 ```
 
-**Ten en cuenta:**
+**Good to know:**
 
-- Cerrar Docker Desktop detiene todos los contenedores, así que también es una forma de apagar la app.
-- Con la opción A, al reiniciar el ordenador la app **no arranca sola**: usa `docker start screener`. Si quieres que arranque siempre con Docker, añade `--restart unless-stopped` al `docker run`. La opción B ya lo hace por defecto: vuelve a arrancar sola hasta que la pares con `docker compose stop` o `down`.
+- Quitting Docker Desktop stops all containers, so that is another way to shut the app down.
+- With option A the app **does not start by itself** after a reboot: run `docker start screener`. If you want it to always start with Docker, add `--restart unless-stopped` to `docker run`. Option B already does this by default: it restarts on its own until you stop it with `docker compose stop` or `down`.
 
 ## API
 
-La interfaz web usa una API REST que también puedes llamar directamente. La documentación interactiva está en `http://localhost:8001/docs`.
+The web UI is built on a REST API that you can also call directly. Interactive docs live at `http://localhost:8001/docs`.
 
-| Método | Ruta | Descripción |
+| Method | Path | Description |
 |---|---|---|
-| `GET` | `/analisis?tickers=DELL,TER&horizontes=126,252&n_simulaciones=10000` | Analiza un grupo de empresas y devuelve un ranking |
-| `POST` | `/analisis` con `{"tickers": [...], "horizontes": [126], "n_simulaciones": 5000}` | Lo mismo, con el cuerpo en JSON |
-| `GET` | `/analisis/{ticker}` | Una sola empresa |
-| `GET` | `/graficos/{ticker}` | Series históricas de cada criterio |
+| `GET` | `/analysis?tickers=DELL,TER&horizons=126,252&n_simulations=10000` | Analyse a group of companies and return a ranking |
+| `POST` | `/analysis` with `{"tickers": [...], "horizons": [126], "n_simulations": 5000}` | Same thing, with a JSON body |
+| `GET` | `/analysis/{ticker}` | A single company |
+| `GET` | `/charts/{ticker}` | Historical series of every criterion |
 
-Los resultados se guardan 15 minutos en memoria para no repetir descargas.
+Results are kept in memory for 15 minutes to avoid repeated downloads.
 
-También se puede compartir una consulta concreta con un enlace: `http://localhost:8001/?tickers=DELL,TER&hz=126,252&abrir=DELL&tab=tecnico`.
+You can also share a specific query as a link: `http://localhost:8001/?tickers=DELL,TER&hz=126,252&open=DELL&tab=technical`.
 
-## Estructura
+## Project layout
 
-| Archivo | Contenido |
+| File | Contents |
 |---|---|
-| `Inversion.py` | Criterios de la estrategia y simulaciones Monte Carlo. También se ejecuta solo: `python Inversion.py` |
-| `graficos.py` | Series históricas de cada criterio para los gráficos |
-| `api.py` | API FastAPI y servidor de la interfaz |
-| `static/index.html` | Interfaz web (HTML + JS, sin dependencias) |
+| `screener.py` | Strategy criteria and Monte Carlo simulations. Also runs standalone: `python screener.py` |
+| `charts.py` | Historical series of each criterion, for the charts |
+| `api.py` | FastAPI API and web UI server |
+| `static/index.html` | Web UI (HTML + JS, no dependencies) |
+| `portfolio_analyzer.py` | Standalone script: portfolio VaR, Sharpe optimisation and Monte Carlo (not part of the app) |
 
-## Limitaciones
+## Limitations
 
-- yfinance no es una API oficial de Yahoo y está pensada para uso personal. A veces faltan datos, sobre todo estados financieros de empresas fuera de EE. UU.; en ese caso el criterio cuenta como no cumplido y la app muestra el motivo.
-- Las proyecciones son simulaciones de modelos estocásticos calibrados con el histórico de 2 años. No son predicciones.
+- yfinance is not an official Yahoo API and is meant for personal use. Data is sometimes missing, especially financial statements for non-US companies; in that case the criterion counts as failed and the app shows why.
+- The projections are simulations of stochastic models calibrated on 2 years of history. They are not forecasts.

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Screener de Inversión</title>
+<title>Stock Screener</title>
 <style>
   :root {
     color-scheme: light;
@@ -17,12 +17,12 @@
     --text-bad: #b42324;
     --accent: #257de0;
     --accent-ink: #ffffff;
-    /* Abanico: rampa azul secuencial (más oscuro = más probable) */
+    /* Fan chart: sequential blue ramp (darker = more likely) */
     --band-90: #cce3fd;
     --band-50: #84b9f3;
     --median: #1757ac;
     --ref: #8a8a8a;
-    /* Estado (siempre con icono + etiqueta) */
+    /* Status (always paired with an icon + label) */
     --good: #0aac23;
     --warning: #fbb315;
     --critical: #dc3c3d;
@@ -64,7 +64,7 @@
     border-radius: 12px; box-shadow: var(--shadow);
   }
 
-  /* --- Controles --- */
+  /* --- Controls --- */
   form.controls { padding: 16px; display: grid; gap: 14px; }
   .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
   label.field { display: grid; gap: 5px; font-size: 12px; color: var(--text-secondary); font-weight: 500; }
@@ -94,7 +94,7 @@
   .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--text-secondary); }
   .presets button { padding: 4px 10px; min-height: 0; font-size: 12px; }
 
-  /* --- Estado / progreso --- */
+  /* --- Status / progress --- */
   .status { margin: 16px 2px 10px; color: var(--text-secondary); display: flex; gap: 10px; align-items: center; min-height: 22px; }
   .spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -103,7 +103,7 @@
   .errors div { color: var(--text-secondary); font-size: 13px; }
   .errors b { color: var(--text-primary); }
 
-  /* --- Tabla ranking --- */
+  /* --- Ranking table --- */
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { padding: 10px 12px; text-align: left; white-space: nowrap; }
@@ -135,7 +135,7 @@
   .up { color: var(--text-good); } .down { color: var(--text-bad); }
   .muted { color: var(--text-secondary); }
 
-  /* --- Detalle --- */
+  /* --- Detail --- */
   tr.detail > td { padding: 0; white-space: normal; background: var(--surface-2); }
   .detail-inner { padding: 6px 16px 20px; display: grid; gap: 16px; }
   .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
@@ -175,7 +175,7 @@
 
   .empty { padding: 48px 20px; text-align: center; color: var(--text-secondary); }
   .foot { margin-top: 18px; font-size: 12px; color: var(--text-secondary); }
-  /* --- Pestañas y gráficos de criterios --- */
+  /* --- Tabs and criteria charts --- */
   .tabs { display: flex; gap: 4px; padding: 12px 16px 0; }
   .tabs button { background: transparent; color: var(--text-secondary); border: 1px solid transparent; font-weight: 600; padding: 6px 14px; min-height: 0; }
   .tabs button[aria-selected="true"] { background: var(--surface-1); color: var(--text-primary); border-color: var(--border); }
@@ -201,32 +201,32 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Screener de Inversión</h1>
-  <p class="sub">19 criterios cuantitativos y proyección Monte Carlo (GBM + CAPM + momentum o Merton jump-diffusion) por empresa.</p>
+  <h1>Stock Screener</h1>
+  <p class="sub">19 quantitative criteria and a Monte Carlo price projection (GBM + CAPM + momentum or Merton jump-diffusion) for each company.</p>
 
   <form class="card controls" id="form">
     <div class="row">
-      <label class="field grow">Tickers (separados por coma)
+      <label class="field grow">Tickers (comma-separated)
         <input type="text" id="tickers" placeholder="DELL, TER, SMTC, ASML.AS" autocomplete="off" spellcheck="false" required>
       </label>
       <div class="field">
-        <span style="font-size:12px;color:var(--text-secondary);font-weight:500">Horizonte</span>
+        <span style="font-size:12px;color:var(--text-secondary);font-weight:500">Horizon</span>
         <div class="checks">
           <label class="chip-toggle"><input type="checkbox" name="hz" value="63"><span>3M</span></label>
           <label class="chip-toggle"><input type="checkbox" name="hz" value="126" checked><span>6M</span></label>
-          <label class="chip-toggle"><input type="checkbox" name="hz" value="252" checked><span>1A</span></label>
+          <label class="chip-toggle"><input type="checkbox" name="hz" value="252" checked><span>1Y</span></label>
         </div>
       </div>
-      <label class="field">Simulaciones
+      <label class="field">Simulations
         <select id="nsim">
-          <option value="2000">2.000 (rápido)</option>
-          <option value="10000" selected>10.000</option>
-          <option value="50000">50.000 (preciso)</option>
+          <option value="2000">2,000 (fast)</option>
+          <option value="10000" selected>10,000</option>
+          <option value="50000">50,000 (precise)</option>
         </select>
       </label>
-      <button type="submit" id="go">Analizar</button>
+      <button type="submit" id="go">Analyse</button>
     </div>
-    <div class="presets" id="presets">Ejemplos:</div>
+    <div class="presets" id="presets">Examples:</div>
   </form>
 
   <div class="status" id="status" aria-live="polite"></div>
@@ -234,337 +234,339 @@
 
   <div class="card">
     <div class="table-wrap">
-      <table id="tabla">
+      <table id="table">
         <thead><tr>
-          <th data-k="ticker">Empresa</th>
-          <th data-k="porcentaje" aria-sort="descending">Puntuación</th>
-          <th data-k="veredicto">Veredicto</th>
-          <th data-k="precio" class="num">Precio</th>
+          <th data-k="ticker">Company</th>
+          <th data-k="percentage" aria-sort="descending">Score</th>
+          <th data-k="verdict">Verdict</th>
+          <th data-k="price" class="num">Price</th>
           <th data-k="exp0" class="num" id="h-exp0">Exp. 6M</th>
-          <th data-k="exp1" class="num" id="h-exp1">Exp. 1A</th>
-          <th data-k="modelo">Modelo</th>
+          <th data-k="exp1" class="num" id="h-exp1">Exp. 1Y</th>
+          <th data-k="model">Model</th>
         </tr></thead>
-        <tbody id="tbody"><tr><td colspan="7" class="empty">Introduce uno o varios tickers y pulsa <b>Analizar</b>.</td></tr></tbody>
+        <tbody id="tbody"><tr><td colspan="7" class="empty">Enter one or more tickers and press <b>Analyse</b>.</td></tr></tbody>
       </table>
     </div>
   </div>
-  <p class="foot">Datos de Yahoo Finance. Los resultados se guardan 15 min en caché del servidor. Esto no es asesoramiento financiero.</p>
+  <p class="foot">Data from Yahoo Finance. Results are cached on the server for 15 minutes. This is not financial advice.</p>
 </div>
 
 <script>
 const PRESETS = {
-  "Swing actual": "DELL, TER, SMTC",
-  "Tech USA": "ANET, NVDA, GOOGL, FLEX",
+  "Current swing": "DELL, TER, SMTC",
+  "US tech": "ANET, NVDA, GOOGL, FLEX",
   "Cloud / Semis": "NET, FCX, SNOW, MRVL, CRWD, RBRK",
-  "Europa": "ASML.AS, MC.PA, BC.MI, MONC.MI",
-  "Energía": "TTE.PA, NESTE.HE, REP.MC",
+  "Europe": "ASML.AS, MC.PA, BC.MI, MONC.MI",
+  "Energy": "TTE.PA, NESTE.HE, REP.MC",
 };
-const VEREDICTO = {
-  apto: { label: "Apto", color: "var(--good)", orden: 3, icono: "✓" },
-  posible_candidato: { label: "Posible", color: "var(--warning)", orden: 2, icono: "!" },
-  no_apto: { label: "No apto", color: "var(--critical)", orden: 1, icono: "✕" },
+const VERDICT = {
+  pass: { label: "Pass", color: "var(--good)", order: 3, icon: "✓" },
+  candidate: { label: "Candidate", color: "var(--warning)", order: 2, icon: "!" },
+  fail: { label: "Fail", color: "var(--critical)", order: 1, icon: "✕" },
 };
-const HZ_LABEL = { 63: "3M", 126: "6M", 252: "1A" };
+const HZ_LABEL = { 63: "3M", 126: "6M", 252: "1Y" };
+const LOCALE = "en-US";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-let filas = [];          // [{ticker, estado: 'pendiente'|'ok'|'error', data}]
-let orden = { k: "porcentaje", dir: -1 };
-let abiertos = new Set();
-let horizontesActuales = [];
+let rows = [];           // [{ticker, status: 'pending'|'ok'|'error', data}]
+let sortBy = { k: "percentage", dir: -1 };
+let expanded = new Set();
+let currentHorizons = [];
 
-// ---------- formato ----------
-const fmtNum = (v, d = 2) => v == null ? "—" : Number(v).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
-const fmtPct = (v, d = 1, signo = false) => v == null ? "—" : (signo && v > 0 ? "+" : "") + fmtNum(v * 100, d) + " %";
+// ---------- formatting ----------
+const fmtNum = (v, d = 2) => v == null ? "—" : Number(v).toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtPct = (v, d = 1, sign = false) => v == null ? "—" : (sign && v > 0 ? "+" : "") + fmtNum(v * 100, d) + "%";
 const fmtBig = (v) => {
   if (v == null) return "—";
   const a = Math.abs(v);
-  if (a >= 1e12) return fmtNum(v / 1e12, 2) + " T";
-  if (a >= 1e9) return fmtNum(v / 1e9, 2) + " B";
-  if (a >= 1e6) return fmtNum(v / 1e6, 1) + " M";
+  if (a >= 1e12) return fmtNum(v / 1e12, 2) + "T";
+  if (a >= 1e9) return fmtNum(v / 1e9, 2) + "B";
+  if (a >= 1e6) return fmtNum(v / 1e6, 1) + "M";
   return fmtNum(v, 0);
 };
-function fmtMoney(v, divisa) {
+function fmtMoney(v, currency) {
   if (v == null) return "—";
-  try { return Number(v).toLocaleString("es-ES", { style: "currency", currency: divisa || "USD", maximumFractionDigits: 2 }); }
-  catch { return fmtNum(v) + " " + (divisa || ""); }
+  try { return Number(v).toLocaleString(LOCALE, { style: "currency", currency: currency || "USD", maximumFractionDigits: 2 }); }
+  catch { return fmtNum(v) + " " + (currency || ""); }
 }
 
-// Texto del valor de cada criterio (lo que devuelve la API en Inversion.py)
-function detalleCriterio(c) {
-  if (c.nota) return c.nota;
-  const n = c.criterio;
-  if (n.startsWith("Market Cap")) return fmtBig(c.valor);
-  if (n.startsWith("PER")) return c.valor == null ? "sin PER" : fmtNum(c.valor, 1) + "x";
-  if (n.startsWith("SMA50")) return `${fmtNum(c.sma50)} vs ${fmtNum(c.sma200)}`;
-  if (n.startsWith("RSI")) return fmtNum(c.valor, 1);
-  if (n.startsWith("Rendimiento")) return fmtPct(c.valor, 1, true);
-  if (n.startsWith("Fuerza Relativa")) return `${fmtNum(c.valor, 0)} % del rango · ${c.benchmark}`;
-  if (n.startsWith("Deuda Neta")) return c.valor == null ? "EBITDA ≤ 0" : fmtNum(c.valor, 2) + "x";
-  if (n.startsWith("ROE")) return `ROE ${fmtPct(c.roe)} · ROA ${fmtPct(c.roa)}`;
-  if (n.startsWith("FCF")) return fmtBig(c.valor);
-  if (n.startsWith("Analistas")) return c.valor || "sin consenso";
-  if (n.startsWith("Crecimiento") || n.startsWith("Margen Operativo")) return fmtPct(c.valor);
-  if (n.startsWith("Ventas")) return `CAGR ${fmtPct(c.cagr)} · ${c.anios_caida}/${c.anios} años en caída · peor ${fmtPct(c.peor_anio)}`;
-  if (n.startsWith("Margen EBIT")) return `medio ${fmtPct(c.medio)} · mín ${fmtPct(c.minimo)} · σ ${fmtNum(c.desviacion * 100, 1)} pp`;
-  if (n.startsWith("Caja")) return `FCF+ ${c.anios_fcf_positivo}/${c.anios} · FCF/BN ${fmtPct(c.conversion_fcf_bn, 0)}`;
-  if (n.startsWith("ROIC")) return Object.entries(c.roic_por_anio || {}).map(([a, v]) => `${a}: ${fmtPct(v, 0)}`).join(" · ");
-  if (n.startsWith("Sin dilución")) return fmtPct(c.variacion_anual_acciones, 2, true) + " /año";
+// Text shown for each criterion's value (as returned by the API, see screener.py)
+function criterionDetail(c) {
+  if (c.note) return c.note;
+  switch (c.id) {
+    case "market_cap": return fmtBig(c.value);
+    case "pe": return c.value == null ? "no P/E" : fmtNum(c.value, 1) + "x";
+    case "sma": return `${fmtNum(c.sma50)} vs ${fmtNum(c.sma200)}`;
+    case "rsi": return fmtNum(c.value, 1);
+    case "return_3m": case "return_1m": return fmtPct(c.value, 1, true);
+    case "relative_strength": return `${fmtNum(c.value, 0)}% of range · ${c.benchmark}`;
+    case "net_debt_ebitda": return c.value == null ? "EBITDA ≤ 0" : fmtNum(c.value, 2) + "x";
+    case "roe_roa": return `ROE ${fmtPct(c.roe)} · ROA ${fmtPct(c.roa)}`;
+    case "fcf": return fmtBig(c.value);
+    case "analysts": return c.value || "no consensus";
+    case "revenue_growth": case "operating_margin": return fmtPct(c.value);
+    case "revenue_trend": return `CAGR ${fmtPct(c.cagr)} · ${c.down_years}/${c.years} down years · worst ${fmtPct(c.worst_year)}`;
+    case "ebit_margin": return `mean ${fmtPct(c.mean)} · min ${fmtPct(c.minimum)} · σ ${fmtNum(c.std_dev * 100, 1)} pp`;
+    case "cash_conversion": return `FCF+ ${c.positive_fcf_years}/${c.years} · FCF/NI ${fmtPct(c.fcf_to_net_income, 0)}`;
+    case "roic": return Object.entries(c.roic_by_year || {}).map(([y, v]) => `${y}: ${fmtPct(v, 0)}`).join(" · ");
+    case "dilution": return fmtPct(c.annual_share_change, 2, true) + " /yr";
+  }
   return "";
 }
 
-// ---------- presets / estado del formulario ----------
+// ---------- presets / form state ----------
 const presetsEl = $("#presets");
-for (const [nombre, lista] of Object.entries(PRESETS)) {
+for (const [name, list] of Object.entries(PRESETS)) {
   const b = document.createElement("button");
-  b.type = "button"; b.className = "ghost"; b.textContent = nombre; b.title = lista;
-  b.onclick = () => { $("#tickers").value = lista; };
+  b.type = "button"; b.className = "ghost"; b.textContent = name; b.title = list;
+  b.onclick = () => { $("#tickers").value = list; };
   presetsEl.appendChild(b);
 }
-// Enlaces compartibles: /?tickers=DELL,TER&hz=126,252&nsim=10000&abrir=DELL
+// Shareable links: /?tickers=DELL,TER&hz=126,252&nsim=10000&open=DELL&tab=technical
 const qs = new URLSearchParams(location.search);
-$("#tickers").value = qs.get("tickers") || localStorage.getItem("screener.tickers") || PRESETS["Swing actual"];
+$("#tickers").value = qs.get("tickers") || localStorage.getItem("screener.tickers") || PRESETS["Current swing"];
 if (qs.get("hz")) {
   const hz = qs.get("hz").split(",");
   document.querySelectorAll("input[name=hz]").forEach((i) => { i.checked = hz.includes(i.value); });
 }
 if (qs.get("nsim")) $("#nsim").value = qs.get("nsim");
 
-// ---------- peticiones (una por ticker -> los resultados aparecen según llegan) ----------
+// ---------- requests (one per ticker -> results show up as they arrive) ----------
 $("#form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const tickers = [...new Set($("#tickers").value.split(/[,\s;]+/).map((t) => t.trim().toUpperCase()).filter(Boolean))];
   if (!tickers.length) return;
-  if (tickers.length > 25) { alert("Máximo 25 tickers."); return; }
+  if (tickers.length > 25) { alert("At most 25 tickers."); return; }
   localStorage.setItem("screener.tickers", tickers.join(", "));
-  horizontesActuales = [...document.querySelectorAll("input[name=hz]:checked")].map((i) => +i.value).sort((a, b) => a - b);
+  currentHorizons = [...document.querySelectorAll("input[name=hz]:checked")].map((i) => +i.value).sort((a, b) => a - b);
   const nsim = $("#nsim").value;
-  history.replaceState(null, "", `?tickers=${tickers.join(",")}&hz=${horizontesActuales.join(",")}&nsim=${nsim}`);
+  history.replaceState(null, "", `?tickers=${tickers.join(",")}&hz=${currentHorizons.join(",")}&nsim=${nsim}`);
 
-  filas = tickers.map((t) => ({ ticker: t, estado: "pendiente" }));
-  abiertos = new Set(abrirInicial);
-  graficosCache.clear();
-  pestanas.clear();
-  if (pestanaInicial) abrirInicial.forEach((t) => { pestanas.set(t, pestanaInicial); cargarGraficos(t); });
-  abrirInicial = [];
-  actualizarCabeceras();
+  rows = tickers.map((t) => ({ ticker: t, status: "pending" }));
+  expanded = new Set(initialOpen);
+  chartsCache.clear();
+  tabs.clear();
+  if (initialTab) initialOpen.forEach((t) => { tabs.set(t, initialTab); loadCharts(t); });
+  initialOpen = [];
+  updateHeaders();
   render();
 
   $("#go").disabled = true;
-  let hechos = 0;
-  const progreso = () => {
-    $("#status").innerHTML = hechos < tickers.length
-      ? `<div class="spinner"></div> Descargando datos y simulando… ${hechos}/${tickers.length}`
-      : `${tickers.length} empresas analizadas · ${new Date().toLocaleTimeString("es-ES")}`;
+  let done = 0;
+  const progress = () => {
+    $("#status").innerHTML = done < tickers.length
+      ? `<div class="spinner"></div> Downloading data and simulating… ${done}/${tickers.length}`
+      : `${tickers.length} ${tickers.length === 1 ? "company" : "companies"} analysed · ${new Date().toLocaleTimeString(LOCALE)}`;
   };
-  progreso();
+  progress();
 
-  await Promise.all(filas.map(async (f) => {
-    const url = `/analisis/${encodeURIComponent(f.ticker)}?horizontes=${horizontesActuales.join(",")}&n_simulaciones=${nsim}`;
+  await Promise.all(rows.map(async (f) => {
+    const url = `/analysis/${encodeURIComponent(f.ticker)}?horizons=${currentHorizons.join(",")}&n_simulations=${nsim}`;
     try {
       const r = await fetch(url);
       const body = await r.json();
-      if (!r.ok) { f.estado = "error"; f.error = body.detail || r.statusText; }
-      else { f.estado = "ok"; f.data = body; }
+      if (!r.ok) { f.status = "error"; f.error = body.detail || r.statusText; }
+      else { f.status = "ok"; f.data = body; }
     } catch (err) {
-      f.estado = "error"; f.error = "No se pudo contactar con la API (" + err.message + ")";
+      f.status = "error"; f.error = "Could not reach the API (" + err.message + ")";
     }
-    hechos++; progreso(); render();
+    done++; progress(); render();
   }));
   $("#go").disabled = false;
 });
 
-function actualizarCabeceras() {
+function updateHeaders() {
   [0, 1].forEach((i) => {
     const th = $("#h-exp" + i);
-    const hz = horizontesActuales[i];
+    const hz = currentHorizons[i];
     th.style.display = hz ? "" : "none";
     th.textContent = hz ? `Exp. ${HZ_LABEL[hz] || hz + "d"}` : "";
   });
 }
 
-// ---------- ordenación ----------
+// ---------- sorting ----------
 document.querySelectorAll("th[data-k]").forEach((th) => {
   th.addEventListener("click", () => {
     const k = th.dataset.k;
-    orden = { k, dir: orden.k === k ? -orden.dir : (k === "ticker" || k === "modelo" ? 1 : -1) };
+    sortBy = { k, dir: sortBy.k === k ? -sortBy.dir : (k === "ticker" || k === "model" ? 1 : -1) };
     document.querySelectorAll("th[data-k]").forEach((t) => t.removeAttribute("aria-sort"));
-    th.setAttribute("aria-sort", orden.dir < 0 ? "descending" : "ascending");
+    th.setAttribute("aria-sort", sortBy.dir < 0 ? "descending" : "ascending");
     render();
   });
 });
-function claveOrden(f) {
+function sortKey(f) {
   const d = f.data;
   if (!d) return null;
-  switch (orden.k) {
+  switch (sortBy.k) {
     case "ticker": return d.ticker;
-    case "porcentaje": return d.porcentaje;
-    case "veredicto": return VEREDICTO[d.veredicto]?.orden ?? 0;
-    case "precio": return d.proyecciones?.[0]?.precio_actual;
-    case "exp0": return d.proyecciones?.[0]?.expectativa_pct;
-    case "exp1": return d.proyecciones?.[1]?.expectativa_pct;
-    case "modelo": return d.proyecciones?.[0]?.modelo;
+    case "percentage": return d.percentage;
+    case "verdict": return VERDICT[d.verdict]?.order ?? 0;
+    case "price": return d.projections?.[0]?.current_price;
+    case "exp0": return d.projections?.[0]?.expected_return_pct;
+    case "exp1": return d.projections?.[1]?.expected_return_pct;
+    case "model": return d.projections?.[0]?.model;
   }
 }
 
-// ---------- tabla ----------
+// ---------- table ----------
 function render() {
   const tbody = $("#tbody");
-  const ok = filas.filter((f) => f.estado === "ok");
-  const pend = filas.filter((f) => f.estado === "pendiente");
+  const ok = rows.filter((f) => f.status === "ok");
+  const pending = rows.filter((f) => f.status === "pending");
   ok.sort((a, b) => {
-    const x = claveOrden(a), y = claveOrden(b);
+    const x = sortKey(a), y = sortKey(b);
     if (x == null) return 1; if (y == null) return -1;
-    return (x > y ? 1 : x < y ? -1 : 0) * orden.dir;
+    return (x > y ? 1 : x < y ? -1 : 0) * sortBy.dir;
   });
 
-  const nExp = Math.min(horizontesActuales.length, 2);
+  const nExp = Math.min(currentHorizons.length, 2);
   const cols = 5 + nExp;
   let html = "";
-  for (const f of ok) html += filaHTML(f.data, nExp, cols);
-  for (const f of pend) html += `<tr class="pending"><td><span class="tk">${esc(f.ticker)}</span></td><td colspan="${cols - 1}"><span class="muted">Analizando…</span></td></tr>`;
-  if (!html) html = `<tr><td colspan="7" class="empty">Ninguna empresa con datos.</td></tr>`;
+  for (const f of ok) html += rowHTML(f.data, nExp, cols);
+  for (const f of pending) html += `<tr class="pending"><td><span class="tk">${esc(f.ticker)}</span></td><td colspan="${cols - 1}"><span class="muted">Analysing…</span></td></tr>`;
+  if (!html) html = `<tr><td colspan="7" class="empty">No company returned data.</td></tr>`;
   tbody.innerHTML = html;
 
-  const errores = filas.filter((f) => f.estado === "error");
-  $("#errors").innerHTML = errores.length
-    ? `<b>Sin datos para ${errores.length} ticker(s)</b>` + errores.map((f) => `<div><b>${esc(f.ticker)}</b>: ${esc(f.error)}</div>`).join("")
+  const errors = rows.filter((f) => f.status === "error");
+  $("#errors").innerHTML = errors.length
+    ? `<b>No data for ${errors.length} ticker${errors.length === 1 ? "" : "s"}</b>` + errors.map((f) => `<div><b>${esc(f.ticker)}</b>: ${esc(f.error)}</div>`).join("")
     : "";
 
   tbody.querySelectorAll("tr.main").forEach((tr) => {
     const toggle = () => {
       const t = tr.dataset.t;
-      abiertos.has(t) ? abiertos.delete(t) : abiertos.add(t);
+      expanded.has(t) ? expanded.delete(t) : expanded.add(t);
       render();
     };
     tr.addEventListener("click", toggle);
     tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
   });
-  tbody.querySelectorAll("[data-fan]").forEach(dibujarAbanico);
-  tbody.querySelectorAll("[data-chart]").forEach(dibujarGrafico);
+  tbody.querySelectorAll("[data-fan]").forEach(drawFan);
+  tbody.querySelectorAll("[data-chart]").forEach(drawChart);
   tbody.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
-    pestanas.set(b.dataset.t, b.dataset.tab);
-    if (b.dataset.tab !== "resumen") cargarGraficos(b.dataset.t);
+    tabs.set(b.dataset.t, b.dataset.tab);
+    if (b.dataset.tab !== "summary") loadCharts(b.dataset.t);
     render();
   }));
 }
 
-function filaHTML(d, nExp, cols) {
-  const v = VEREDICTO[d.veredicto] || { label: d.veredicto, color: "var(--ref)", icono: "?" };
-  const p0 = d.proyecciones?.[0];
-  const abierto = abiertos.has(d.ticker);
+function rowHTML(d, nExp, cols) {
+  const v = VERDICT[d.verdict] || { label: d.verdict, color: "var(--ref)", icon: "?" };
+  const p0 = d.projections?.[0];
+  const isOpen = expanded.has(d.ticker);
   const exp = [];
   for (let i = 0; i < nExp; i++) {
-    const p = d.proyecciones?.[i];
+    const p = d.projections?.[i];
     if (!p) { exp.push(`<td class="num muted">—</td>`); continue; }
-    const e = p.expectativa_pct;
-    exp.push(`<td class="num ${e >= 0 ? "up" : "down"}">${e >= 0 ? "▲" : "▼"} ${fmtNum(Math.abs(e), 1)} %</td>`);
+    const e = p.expected_return_pct;
+    exp.push(`<td class="num ${e >= 0 ? "up" : "down"}">${e >= 0 ? "▲" : "▼"} ${fmtNum(Math.abs(e), 1)}%</td>`);
   }
-  const modelo = p0 ? (p0.modelo === "merton_jump_diffusion" ? "Merton (saltos)" : "GBM + momentum") : "—";
-  let html = `<tr class="main${abierto ? " open" : ""}" data-t="${esc(d.ticker)}" tabindex="0" aria-expanded="${abierto}">
-    <td><span class="caret">▸</span> <span class="tk">${esc(d.ticker)}</span><span class="name" title="${esc(d.nombre)}">${esc(d.nombre || "")}</span></td>
+  const model = p0 ? (p0.model === "merton_jump_diffusion" ? "Merton (jumps)" : "GBM + momentum") : "—";
+  let html = `<tr class="main${isOpen ? " open" : ""}" data-t="${esc(d.ticker)}" tabindex="0" aria-expanded="${isOpen}">
+    <td><span class="caret">▸</span> <span class="tk">${esc(d.ticker)}</span><span class="name" title="${esc(d.name)}">${esc(d.name || "")}</span></td>
     <td><div class="score">
-      <div class="score-bar" title="Umbrales: 70 % y 80 %"><i style="width:${Math.max(2, d.porcentaje)}%"></i><b style="left:70%"></b><b style="left:80%"></b></div>
-      <span><b>${d.puntuacion}</b><span class="muted">/${d.total_criterios}</span> · ${fmtNum(d.porcentaje, 0)} %</span>
+      <div class="score-bar" title="Thresholds: 70% and 80%"><i style="width:${Math.max(2, d.percentage)}%"></i><b style="left:70%"></b><b style="left:80%"></b></div>
+      <span><b>${d.score}</b><span class="muted">/${d.total_criteria}</span> · ${fmtNum(d.percentage, 0)}%</span>
     </div></td>
-    <td><span class="badge"><span class="dot" style="background:${v.color}"></span>${v.icono} ${v.label}</span></td>
-    <td class="num">${p0 ? fmtMoney(p0.precio_actual, d.divisa) : "—"}</td>
+    <td><span class="badge"><span class="dot" style="background:${v.color}"></span>${v.icon} ${v.label}</span></td>
+    <td class="num">${p0 ? fmtMoney(p0.current_price, d.currency) : "—"}</td>
     ${exp.join("")}
-    <td class="muted">${modelo}</td>
+    <td class="muted">${model}</td>
   </tr>`;
-  if (abierto) html += `<tr class="detail"><td colspan="${cols}">${detalleHTML(d)}</td></tr>`;
+  if (isOpen) html += `<tr class="detail"><td colspan="${cols}">${detailHTML(d)}</td></tr>`;
   return html;
 }
 
-function detalleHTML(d) {
-  const tab = pestanas.get(d.ticker) || "resumen";
-  const tabs = [["resumen", "Resumen"], ["tecnico", "Gráficos técnicos"], ["fundamental", "Gráficos fundamentales"]];
-  const cuerpo = tab === "tecnico" ? tecnicoHTML(d) : tab === "fundamental" ? fundamentalHTML(d) : resumenHTML(d);
-  return `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" data-t="${esc(d.ticker)}" aria-selected="${tab === k}">${l}</button>`).join("")}</div>
-    <div class="detail-inner">${cuerpo}</div>`;
+function detailHTML(d) {
+  const tab = tabs.get(d.ticker) || "summary";
+  const tabList = [["summary", "Summary"], ["technical", "Technical charts"], ["fundamental", "Fundamental charts"]];
+  const body = tab === "technical" ? technicalHTML(d) : tab === "fundamental" ? fundamentalHTML(d) : summaryHTML(d);
+  return `<div class="tabs" role="tablist">${tabList.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" data-t="${esc(d.ticker)}" aria-selected="${tab === k}">${l}</button>`).join("")}</div>
+    <div class="detail-inner">${body}</div>`;
 }
 
-function resumenHTML(d) {
-  const charts = (d.proyecciones || []).map((p, i) => {
-    const hz = HZ_LABEL[p.dias_proyeccion] || p.dias_proyeccion + " días";
-    const modelo = p.modelo === "merton_jump_diffusion" ? "Merton jump-diffusion" : "GBM + CAPM + momentum";
+function summaryHTML(d) {
+  const fans = (d.projections || []).map((p, i) => {
+    const hz = HZ_LABEL[p.projection_days] || p.projection_days + " days";
+    const model = p.model === "merton_jump_diffusion" ? "Merton jump-diffusion" : "GBM + CAPM + momentum";
     return `<div class="card chart-card">
-      <h3>Proyección a ${hz}</h3>
-      <div class="meta">${modelo} · ${p.n_simulaciones.toLocaleString("es-ES")} simulaciones · β ${fmtNum(p.beta, 2)} · vol. anual ${fmtPct(p.vol_anual, 0)} · curtosis ${fmtNum(p.curtosis_exceso, 1)}</div>
+      <h3>${hz} projection</h3>
+      <div class="meta">${model} · ${p.n_simulations.toLocaleString(LOCALE)} simulations · β ${fmtNum(p.beta, 2)} · annual vol. ${fmtPct(p.annual_vol, 0)} · kurtosis ${fmtNum(p.excess_kurtosis, 1)}</div>
       <div class="legend">
-        <span><i class="sw line" style="background:var(--median)"></i>Mediana</span>
-        <span><i class="sw" style="background:var(--band-50)"></i>50 % central (P25–P75)</span>
-        <span><i class="sw" style="background:var(--band-90)"></i>90 % central (P5–P95)</span>
-        <span><i class="sw dash"></i>Precio actual</span>
-        <span><i class="sw dash" style="border-color:var(--critical)"></i>Stop −5 %</span>
+        <span><i class="sw line" style="background:var(--median)"></i>Median</span>
+        <span><i class="sw" style="background:var(--band-50)"></i>Middle 50% (P25–P75)</span>
+        <span><i class="sw" style="background:var(--band-90)"></i>Middle 90% (P5–P95)</span>
+        <span><i class="sw dash"></i>Current price</span>
+        <span><i class="sw dash" style="border-color:var(--critical)"></i>Stop −5%</span>
       </div>
       <div data-fan="${esc(d.ticker)}|${i}"></div>
       <div class="stats">
-        <div>P5<b>${fmtMoney(p.p5, d.divisa)}</b></div>
-        <div>Mediana<b>${fmtMoney(p.mediana, d.divisa)}</b></div>
-        <div>Media <span class="${p.expectativa_pct >= 0 ? "up" : "down"}">${p.expectativa_pct >= 0 ? "▲" : "▼"} ${fmtNum(Math.abs(p.expectativa_pct), 1)} %</span><b>${fmtMoney(p.precio_medio, d.divisa)}</b></div>
-        <div>P95<b>${fmtMoney(p.p95, d.divisa)}</b></div>
+        <div>P5<b>${fmtMoney(p.p5, d.currency)}</b></div>
+        <div>Median<b>${fmtMoney(p.median, d.currency)}</b></div>
+        <div>Mean <span class="${p.expected_return_pct >= 0 ? "up" : "down"}">${p.expected_return_pct >= 0 ? "▲" : "▼"} ${fmtNum(Math.abs(p.expected_return_pct), 1)}%</span><b>${fmtMoney(p.mean_price, d.currency)}</b></div>
+        <div>P95<b>${fmtMoney(p.p95, d.currency)}</b></div>
       </div>
     </div>`;
   }).join("");
 
-  const lista = (arr) => `<ul class="crit">${arr.map((c) => `<li>
-      <span class="ic ${c.cumple ? "ok" : "ko"}" aria-label="${c.cumple ? "Cumple" : "No cumple"}">${c.cumple ? "✓" : "✕"}</span>
-      <span>${esc(c.criterio)}</span>
-      <span class="val">${esc(detalleCriterio(c))}</span></li>`).join("")}</ul>`;
-  const cuenta = (arr) => `${arr.filter((c) => c.cumple).length}/${arr.length}`;
+  const list = (arr) => `<ul class="crit">${arr.map((c) => `<li>
+      <span class="ic ${c.passed ? "ok" : "ko"}" aria-label="${c.passed ? "Passed" : "Not passed"}">${c.passed ? "✓" : "✕"}</span>
+      <span>${esc(c.criterion)}</span>
+      <span class="val">${esc(criterionDetail(c))}</span></li>`).join("")}</ul>`;
+  const count = (arr) => `${arr.filter((c) => c.passed).length}/${arr.length}`;
 
-  return `${charts ? `<div class="charts">${charts}</div>` : ""}
+  return `${fans ? `<div class="charts">${fans}</div>` : ""}
     <div class="crit-grid">
-      <div class="card crit-card"><h3>Mercado, técnico y valoración <span>${cuenta(d.criterios)}</span></h3>${lista(d.criterios)}</div>
-      <div class="card crit-card"><h3>Calidad del negocio (histórico anual) <span>${cuenta(d.calidad_fundamental)}</span></h3>${lista(d.calidad_fundamental)}</div>
+      <div class="card crit-card"><h3>Market, technicals and valuation <span>${count(d.criteria)}</span></h3>${list(d.criteria)}</div>
+      <div class="card crit-card"><h3>Business quality (annual history) <span>${count(d.fundamental_quality)}</span></h3>${list(d.fundamental_quality)}</div>
     </div>`;
 }
 
-// ---------- gráfico de abanico (SVG) ----------
-function dibujarAbanico(host) {
+// ---------- fan chart (SVG) ----------
+function drawFan(host) {
   const [ticker, i] = host.dataset.fan.split("|");
-  const d = filas.find((f) => f.data?.ticker === ticker).data;
-  const p = d.proyecciones[+i];
-  const b = p.bandas;
+  const d = rows.find((f) => f.data?.ticker === ticker).data;
+  const p = d.projections[+i];
+  const b = p.bands;
   const W = Math.max(320, host.clientWidth), H = 230;
   const m = { t: 10, r: 64, b: 24, l: 56 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
 
-  const xMax = b.dia[b.dia.length - 1];
-  const yLo = Math.min(...b.p5, p.precio_salida_stop), yHi = Math.max(...b.p95, p.precio_actual);
+  const xMax = b.day[b.day.length - 1];
+  const yLo = Math.min(...b.p5, p.stop_price), yHi = Math.max(...b.p95, p.current_price);
   const pad = (yHi - yLo) * 0.06;
   let [y0, y1] = niceRange(Math.max(0, yLo - pad), yHi + pad);
-  y0 = Math.max(0, y0);  // un precio nunca es negativo
+  y0 = Math.max(0, y0);  // a price is never negative
   const X = (v) => m.l + (v / xMax) * iw;
   const Y = (v) => m.t + ih - ((v - y0) / (y1 - y0)) * ih;
 
-  const area = (lo, hi) => "M" + b.dia.map((x, k) => `${X(x)},${Y(hi[k])}`).join("L") +
-    "L" + b.dia.map((x, k) => `${X(x)},${Y(lo[k])}`).reverse().join("L") + "Z";
-  const linea = (s) => "M" + b.dia.map((x, k) => `${X(x)},${Y(s[k])}`).join("L");
+  const area = (lo, hi) => "M" + b.day.map((x, k) => `${X(x)},${Y(hi[k])}`).join("L") +
+    "L" + b.day.map((x, k) => `${X(x)},${Y(lo[k])}`).reverse().join("L") + "Z";
+  const line = (s) => "M" + b.day.map((x, k) => `${X(x)},${Y(s[k])}`).join("L");
 
   const yt = ticks(y0, y1, 5);
-  const xt = ticksDias(xMax);
-  const last = b.dia.length - 1;
-  // Etiquetas directas a la derecha, separadas para que no se pisen
-  const etiquetas = separar([
+  const xt = dayTicks(xMax);
+  const last = b.day.length - 1;
+  // Direct labels on the right, spread out so they do not overlap
+  const labels = spread([
     { y: Y(b.p95[last]), t: "P95" },
-    { y: Y(b.p50[last]), t: "Mediana" },
+    { y: Y(b.p50[last]), t: "Median" },
     { y: Y(b.p5[last]), t: "P5" },
   ], 13);
 
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Abanico de precios simulados para ${esc(ticker)}">
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Fan chart of simulated prices for ${esc(ticker)}">
     ${yt.map((v) => `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)"/>
-      <text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmtEje(v)}</text>`).join("")}
-    ${xt.map((v) => `<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${v === 0 ? "Hoy" : v + "d"}</text>`).join("")}
+      <text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmtAxis(v)}</text>`).join("")}
+    ${xt.map((v) => `<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${v === 0 ? "Today" : v + "d"}</text>`).join("")}
     <path d="${area(b.p5, b.p95)}" fill="var(--band-90)"/>
     <path d="${area(b.p25, b.p75)}" fill="var(--band-50)"/>
-    <line x1="${m.l}" x2="${m.l + iw}" y1="${Y(p.precio_actual)}" y2="${Y(p.precio_actual)}" stroke="var(--ref)" stroke-width="1.5" stroke-dasharray="4 4"/>
-    <line x1="${m.l}" x2="${m.l + iw}" y1="${Y(p.precio_salida_stop)}" y2="${Y(p.precio_salida_stop)}" stroke="var(--critical)" stroke-width="1.5" stroke-dasharray="4 4"/>
-    <path d="${linea(b.p50)}" fill="none" stroke="var(--median)" stroke-width="2" stroke-linejoin="round"/>
-    ${etiquetas.map((e) => `<text x="${m.l + iw + 6}" y="${e.y + 4}">${e.t}</text>`).join("")}
+    <line x1="${m.l}" x2="${m.l + iw}" y1="${Y(p.current_price)}" y2="${Y(p.current_price)}" stroke="var(--ref)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <line x1="${m.l}" x2="${m.l + iw}" y1="${Y(p.stop_price)}" y2="${Y(p.stop_price)}" stroke="var(--critical)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="${line(b.p50)}" fill="none" stroke="var(--median)" stroke-width="2" stroke-linejoin="round"/>
+    ${labels.map((e) => `<text x="${m.l + iw + 6}" y="${e.y + 4}">${e.t}</text>`).join("")}
     <g class="hover" style="display:none">
       <line class="hx" y1="${m.t}" y2="${m.t + ih}" stroke="var(--text-secondary)" stroke-width="1"/>
       <circle class="hd" r="4" fill="var(--median)" stroke="var(--surface-1)" stroke-width="2"/>
@@ -575,28 +577,28 @@ function dibujarAbanico(host) {
   const svg = host.querySelector("svg"), tip = host.querySelector(".tip");
   const g = svg.querySelector(".hover"), hx = svg.querySelector(".hx"), hd = svg.querySelector(".hd");
   const hit = svg.querySelector(".hit");
-  const mostrar = (clientX) => {
+  const show = (clientX) => {
     const r = svg.getBoundingClientRect();
     const sx = (clientX - r.left) * (W / r.width);
-    const dia = ((sx - m.l) / iw) * xMax;
+    const day = ((sx - m.l) / iw) * xMax;
     let k = 0;
-    b.dia.forEach((x, j) => { if (Math.abs(x - dia) < Math.abs(b.dia[k] - dia)) k = j; });
+    b.day.forEach((x, j) => { if (Math.abs(x - day) < Math.abs(b.day[k] - day)) k = j; });
     g.style.display = "";
-    hx.setAttribute("x1", X(b.dia[k])); hx.setAttribute("x2", X(b.dia[k]));
-    hd.setAttribute("cx", X(b.dia[k])); hd.setAttribute("cy", Y(b.p50[k]));
-    const mon = (v) => fmtMoney(v, d.divisa);
-    tip.innerHTML = `<div class="t">${b.dia[k] === 0 ? "Hoy" : "Día " + b.dia[k]}</div>
-      <div class="r">P95 <b>${mon(b.p95[k])}</b></div><div class="r">P75 <b>${mon(b.p75[k])}</b></div>
-      <div class="r">Mediana <b>${mon(b.p50[k])}</b></div><div class="r">P25 <b>${mon(b.p25[k])}</b></div>
-      <div class="r">P5 <b>${mon(b.p5[k])}</b></div>`;
+    hx.setAttribute("x1", X(b.day[k])); hx.setAttribute("x2", X(b.day[k]));
+    hd.setAttribute("cx", X(b.day[k])); hd.setAttribute("cy", Y(b.p50[k]));
+    const money = (v) => fmtMoney(v, d.currency);
+    tip.innerHTML = `<div class="t">${b.day[k] === 0 ? "Today" : "Day " + b.day[k]}</div>
+      <div class="r">P95 <b>${money(b.p95[k])}</b></div><div class="r">P75 <b>${money(b.p75[k])}</b></div>
+      <div class="r">Median <b>${money(b.p50[k])}</b></div><div class="r">P25 <b>${money(b.p25[k])}</b></div>
+      <div class="r">P5 <b>${money(b.p5[k])}</b></div>`;
     tip.style.display = "block";
-    const px = (X(b.dia[k]) / W) * r.width;
-    const izquierda = px > r.width * 0.6;
-    tip.style.left = (izquierda ? px - tip.offsetWidth - 12 : px + 12) + "px";
+    const px = (X(b.day[k]) / W) * r.width;
+    const toLeft = px > r.width * 0.6;
+    tip.style.left = (toLeft ? px - tip.offsetWidth - 12 : px + 12) + "px";
     tip.style.top = "36px";
   };
-  hit.addEventListener("mousemove", (e) => mostrar(e.clientX));
-  hit.addEventListener("touchmove", (e) => { mostrar(e.touches[0].clientX); e.preventDefault(); }, { passive: false });
+  hit.addEventListener("mousemove", (e) => show(e.clientX));
+  hit.addEventListener("touchmove", (e) => { show(e.touches[0].clientX); e.preventDefault(); }, { passive: false });
   hit.addEventListener("mouseleave", () => { g.style.display = "none"; tip.style.display = "none"; });
 }
 
@@ -606,167 +608,170 @@ function niceStep(span, n) {
 }
 function niceRange(lo, hi) { const s = niceStep(hi - lo, 5); return [Math.floor(lo / s) * s, Math.ceil(hi / s) * s]; }
 function ticks(lo, hi, n) {
-  // Marcas en múltiplos exactos del paso y siempre dentro del dominio [lo, hi]
+  // Ticks at exact multiples of the step, always inside the [lo, hi] domain
   const s = niceStep(hi - lo, n), out = [], eps = s * 1e-6;
   for (let v = Math.ceil((lo - eps) / s) * s; v <= hi + eps; v += s) out.push(Math.abs(v) < eps ? 0 : +v.toFixed(10));
   return out;
 }
-function ticksDias(max) { const s = max <= 70 ? 21 : max <= 140 ? 21 : 63; const out = []; for (let v = 0; v <= max; v += s) out.push(v); if (max - out[out.length - 1] > s / 2) out.push(max); return out; }
-function fmtEje(v) { return v === 0 ? "0" : Math.abs(v) >= 1000 ? fmtNum(v / 1000, 1) + "k" : fmtNum(v, Math.abs(v) < 10 ? 2 : 0); }
-function separar(items, gap) {
+function dayTicks(max) { const s = max <= 70 ? 21 : max <= 140 ? 21 : 63; const out = []; for (let v = 0; v <= max; v += s) out.push(v); if (max - out[out.length - 1] > s / 2) out.push(max); return out; }
+function fmtAxis(v) { return v === 0 ? "0" : Math.abs(v) >= 1000 ? fmtNum(v / 1000, 1) + "k" : fmtNum(v, Math.abs(v) < 10 ? 2 : 0); }
+function spread(items, gap) {
   items.sort((a, b) => a.y - b.y);
   for (let k = 1; k < items.length; k++) if (items[k].y - items[k - 1].y < gap) items[k].y = items[k - 1].y + gap;
   return items;
 }
 
 // =====================================================================
-// Gráficos de criterios (pestañas Técnico / Fundamental)
+// Criteria charts (Technical / Fundamental tabs)
 // =====================================================================
-const graficosCache = new Map();   // ticker -> {estado, data | error}
-const pestanas = new Map();        // ticker -> 'resumen' | 'tecnico' | 'fundamental'
+const chartsCache = new Map();   // ticker -> {status, data | error}
+const tabs = new Map();          // ticker -> 'summary' | 'technical' | 'fundamental'
 
-function cargarGraficos(t) {
-  if (graficosCache.has(t)) return;
-  graficosCache.set(t, { estado: "cargando" });
-  fetch(`/graficos/${encodeURIComponent(t)}`)
+function loadCharts(t) {
+  if (chartsCache.has(t)) return;
+  chartsCache.set(t, { status: "loading" });
+  fetch(`/charts/${encodeURIComponent(t)}`)
     .then(async (r) => {
       const b = await r.json();
-      graficosCache.set(t, r.ok ? { estado: "ok", data: b } : { estado: "error", error: b.detail || r.statusText });
+      chartsCache.set(t, r.ok ? { status: "ok", data: b } : { status: "error", error: b.detail || r.statusText });
     })
-    .catch((e) => graficosCache.set(t, { estado: "error", error: e.message }))
+    .catch((e) => chartsCache.set(t, { status: "error", error: e.message }))
     .finally(render);
 }
 
-const buscarCrit = (d, prefijo) => [...d.criterios, ...d.calidad_fundamental].find((c) => c.criterio.startsWith(prefijo));
-function badgeCrit(d, prefijo, etiqueta) {
-  const c = buscarCrit(d, prefijo);
+const findCrit = (d, id) => [...d.criteria, ...d.fundamental_quality].find((c) => c.id === id);
+function critBadge(d, id, label) {
+  const c = findCrit(d, id);
   if (!c) return "";
-  return `<span class="cb ${c.cumple ? "ok" : "ko"}" title="${esc(c.criterio)}">${c.cumple ? "✓" : "✕"} ${esc(etiqueta)}</span>`;
+  return `<span class="cb ${c.passed ? "ok" : "ko"}" title="${esc(c.criterion)}">${c.passed ? "✓" : "✕"} ${esc(label)}</span>`;
 }
-function tarjeta(t, id, titulo, badges, meta, legend = "", ancho = false) {
-  return `<div class="card chart-card${ancho ? " wide" : ""}">
-    <div class="ch-head"><h3>${titulo}</h3><div class="cbs">${badges}</div></div>
+function chartCard(t, id, title, badges, meta, legend = "", wide = false) {
+  return `<div class="card chart-card${wide ? " wide" : ""}">
+    <div class="ch-head"><h3>${title}</h3><div class="cbs">${badges}</div></div>
     ${meta ? `<div class="meta">${meta}</div>` : ""}
     ${legend ? `<div class="legend">${legend}</div>` : ""}
     <div data-chart="${id}" data-t="${esc(t)}"></div>
   </div>`;
 }
-const leyenda = (items) => items.map(([nombre, color, tipo]) =>
-  `<span><i class="sw ${tipo || "line"}" style="${tipo === "dash" ? "border-color" : "background"}:${color}"></i>${nombre}</span>`).join("");
+const legendHTML = (items) => items.map(([name, color, kind]) =>
+  `<span><i class="sw ${kind || "line"}" style="${kind === "dash" ? "border-color" : "background"}:${color}"></i>${name}</span>`).join("");
 
-function estadoGraficos(t) {
-  const g = graficosCache.get(t);
-  if (!g || g.estado === "cargando") return `<div class="placeholder"><div class="spinner"></div> Cargando históricos de ${esc(t)}…</div>`;
-  if (g.estado === "error") return `<div class="placeholder">No se pudieron cargar los gráficos: ${esc(g.error)}</div>`;
+function chartsStatus(t) {
+  const g = chartsCache.get(t);
+  if (!g || g.status === "loading") return `<div class="placeholder"><div class="spinner"></div> Loading history for ${esc(t)}…</div>`;
+  if (g.status === "error") return `<div class="placeholder">Could not load the charts: ${esc(g.error)}</div>`;
   return null;
 }
 
-function tecnicoHTML(d) {
-  const espera = estadoGraficos(d.ticker);
-  if (espera) return espera;
-  const g = graficosCache.get(d.ticker).data, t = d.ticker;
-  const rs = buscarCrit(d, "Fuerza Relativa");
+function technicalHTML(d) {
+  const waiting = chartsStatus(d.ticker);
+  if (waiting) return waiting;
+  const g = chartsCache.get(d.ticker).data, t = d.ticker;
+  const rs = findCrit(d, "relative_strength");
   let html = `<div class="charts">`;
-  html += tarjeta(t, "precio", "Precio y medias móviles (1 año)",
-    badgeCrit(d, "SMA50", "SMA50 > SMA200") + badgeCrit(d, "Rendimiento 1M", "1M > 0") + badgeCrit(d, "Rendimiento 3M", "3M > 0"),
-    "Tendencia alcista si la SMA50 está por encima de la SMA200. Las líneas verticales marcan el precio de referencia hace 1 y 3 meses.",
-    leyenda([["Cierre", "var(--s1)"], ["SMA50", "var(--s2)"], ["SMA200", "var(--s3)"]]), true);
-  html += tarjeta(t, "rsi", "RSI (14)", badgeCrit(d, "RSI", "40 < RSI < 75"),
-    "Zona objetivo entre 40 y 75: con impulso pero sin sobrecompra extrema.");
-  if (g.fuerza_relativa) html += tarjeta(t, "rs", `Fuerza relativa vs ${esc(g.fuerza_relativa.benchmark)}`, badgeCrit(d, "Fuerza Relativa", "≥ 80 % del rango"),
-    `Acción / índice, base 100 hace 1 año. Debe estar en el 20 % superior de su rango anual (ahora: ${rs?.valor != null ? fmtNum(rs.valor, 0) + " %" : "—"}).`);
-  html += `<div class="card chart-card wide"><div class="ch-head"><h3>Valoración y rentabilidad frente a su umbral</h3></div>
-    <div class="meta">La franja verde es la zona que exige la estrategia; la marca es el valor actual de la empresa.</div>
+  html += chartCard(t, "price", "Price and moving averages (1 year)",
+    critBadge(d, "sma", "SMA50 > SMA200") + critBadge(d, "return_1m", "1M > 0") + critBadge(d, "return_3m", "3M > 0"),
+    "Uptrend when the SMA50 is above the SMA200. The vertical lines mark the reference price 1 and 3 months ago.",
+    legendHTML([["Close", "var(--s1)"], ["SMA50", "var(--s2)"], ["SMA200", "var(--s3)"]]), true);
+  html += chartCard(t, "rsi", "RSI (14)", critBadge(d, "rsi", "40 < RSI < 75"),
+    "Target zone between 40 and 75: momentum without extreme overbought conditions.");
+  if (g.relative_strength) html += chartCard(t, "rs", `Relative strength vs ${esc(g.relative_strength.benchmark)}`, critBadge(d, "relative_strength", "≥ 80% of range"),
+    `Stock / index, rebased to 100 one year ago. It must sit in the top 20% of its 1-year range (now: ${rs?.value != null ? fmtNum(rs.value, 0) + "%" : "—"}).`);
+  html += `<div class="card chart-card wide"><div class="ch-head"><h3>Valuation and profitability vs threshold</h3></div>
+    <div class="meta">The green band is the zone the strategy requires; the marker is the company's current value.</div>
     ${bulletsHTML(d)}</div>`;
   return html + `</div>`;
 }
 
 function fundamentalHTML(d) {
-  const espera = estadoGraficos(d.ticker);
-  if (espera) return espera;
-  const g = graficosCache.get(d.ticker).data, t = d.ticker;
-  const crit = (p) => buscarCrit(d, p) || {};
+  const waiting = chartsStatus(d.ticker);
+  if (waiting) return waiting;
+  const g = chartsCache.get(d.ticker).data, t = d.ticker;
+  const crit = (id) => findCrit(d, id) || {};
   let html = `<div class="charts">`;
-  if (g.ventas) {
-    const c = crit("Ventas");
-    html += tarjeta(t, "ventas", "Ventas anuales", badgeCrit(d, "Ventas", "Crecientes y resilientes"),
-      `CAGR ${fmtPct(c.cagr)} · exige CAGR > 5 %, como mucho 1 año de caída y ninguna peor que −10 %. Sobre cada barra, la variación anual.`);
+  if (g.revenue) {
+    const c = crit("revenue_trend");
+    html += chartCard(t, "revenue", "Annual revenue", critBadge(d, "revenue_trend", "Growing and resilient"),
+      `CAGR ${fmtPct(c.cagr)} · requires CAGR > 5%, at most 1 down year and none worse than −10%. Year-over-year change above each bar.`);
   }
-  if (g.margen_ebit) html += tarjeta(t, "margen", "Margen EBIT", badgeCrit(d, "Margen EBIT", "Sólido y estable"),
-    "Media ≥ 15 %, ningún año < 10 % y desviación ≤ 5 pp.",
-    leyenda([["Media mínima 15 %", "var(--ref)", "dash"], ["Suelo 10 %", "var(--critical)", "dash"]]));
-  if (g.caja) html += tarjeta(t, "caja", "Generación de caja", badgeCrit(d, "Caja", "OCF/FCF > 0 y FCF/BN ≥ 80 %"),
-    `OCF y FCF positivos todos los años; FCF acumulado ≥ 80 % del beneficio neto (ahora: ${crit("Caja").conversion_fcf_bn == null ? "no calculable" : fmtPct(crit("Caja").conversion_fcf_bn, 0)}).`,
-    leyenda([["Flujo operativo (OCF)", "var(--s1)", "box"], ["Flujo libre (FCF)", "var(--s2)", "box"], ["Beneficio neto", "var(--s3)", "box"]]));
-  if (g.roic) html += tarjeta(t, "roic", "ROIC", badgeCrit(d, "ROIC", "> 15 % sistemático"),
-    "NOPAT / (deuda + patrimonio − caja). > 15 % casi todos los años y nunca < 10 %.",
-    leyenda([["Objetivo 15 %", "var(--ref)", "dash"], ["Suelo 10 %", "var(--critical)", "dash"]]));
-  if (g.acciones) {
-    const sbc = g.sbc_ventas?.valores?.at(-1);
-    html += tarjeta(t, "acciones", "Acciones en circulación (base 100)", badgeCrit(d, "Sin dilución", "Dilución ≤ 1 %/año"),
-      `Variación anual: ${fmtPct(crit("Sin dilución").variacion_anual_acciones, 2, true)}${sbc != null ? ` · SBC / ventas último año: ${fmtPct(sbc)}` : ""}.`,
-      leyenda([["Acciones", "var(--s1)"], ["Límite +1 %/año", "var(--ref)", "dash"]]));
+  if (g.ebit_margin) html += chartCard(t, "margin", "EBIT margin", critBadge(d, "ebit_margin", "Solid and stable"),
+    "Mean ≥ 15%, no year < 10% and std dev ≤ 5 pp.",
+    legendHTML([["Minimum mean 15%", "var(--ref)", "dash"], ["Floor 10%", "var(--critical)", "dash"]]));
+  if (g.cash) {
+    const conv = crit("cash_conversion").fcf_to_net_income;
+    html += chartCard(t, "cash", "Cash generation", critBadge(d, "cash_conversion", "OCF/FCF > 0 and FCF/NI ≥ 80%"),
+      `OCF and FCF positive every year; cumulative FCF ≥ 80% of net income (now: ${conv == null ? "not computable" : fmtPct(conv, 0)}).`,
+      legendHTML([["Operating cash flow (OCF)", "var(--s1)", "box"], ["Free cash flow (FCF)", "var(--s2)", "box"], ["Net income", "var(--s3)", "box"]]));
   }
-  if (html === `<div class="charts">`) return `<div class="placeholder">Yahoo no tiene estados financieros anuales para ${esc(t)}.</div>`;
+  if (g.roic) html += chartCard(t, "roic", "ROIC", critBadge(d, "roic", "> 15% consistently"),
+    "NOPAT / (debt + equity − cash). > 15% in almost every year and never < 10%.",
+    legendHTML([["Target 15%", "var(--ref)", "dash"], ["Floor 10%", "var(--critical)", "dash"]]));
+  if (g.shares) {
+    const sbc = g.sbc_to_revenue?.values?.at(-1);
+    html += chartCard(t, "shares", "Shares outstanding (base 100)", critBadge(d, "dilution", "Dilution ≤ 1%/yr"),
+      `Annual change: ${fmtPct(crit("dilution").annual_share_change, 2, true)}${sbc != null ? ` · SBC / revenue last year: ${fmtPct(sbc)}` : ""}.`,
+      legendHTML([["Shares", "var(--s1)"], ["Limit +1%/yr", "var(--ref)", "dash"]]));
+  }
+  if (html === `<div class="charts">`) return `<div class="placeholder">Yahoo has no annual financial statements for ${esc(t)}.</div>`;
   return html + `</div>`;
 }
 
-// ---- Bullets: valor actual frente a la zona objetivo ----
+// ---- Bullets: current value vs target zone ----
 const BULLETS = [
-  { p: "PER", n: "PER", v: (c) => c.valor, z: [30, 50], f: (v) => fmtNum(v, 1) + "x" },
-  { p: "Deuda Neta", n: "Deuda neta / EBITDA", v: (c) => c.valor, z: [null, 4], f: (v) => fmtNum(v, 2) + "x" },
-  { p: "ROE", n: "ROE", v: (c) => c.roe, z: [0.10, null], f: (v) => fmtPct(v) },
-  { p: "ROE", n: "ROA", v: (c) => c.roa, z: [0.05, null], f: (v) => fmtPct(v) },
-  { p: "Margen Operativo", n: "Margen operativo", v: (c) => c.valor, z: [0.15, null], f: (v) => fmtPct(v) },
-  { p: "Crecimiento", n: "Crecimiento ingresos", v: (c) => c.valor, z: [0.10, null], f: (v) => fmtPct(v) },
-  { p: "RSI", n: "RSI", v: (c) => c.valor, z: [40, 75], f: (v) => fmtNum(v, 1), dom: [0, 100] },
-  { p: "Fuerza Relativa", n: "Fuerza relativa", v: (c) => c.valor, z: [80, 100], f: (v) => fmtNum(v, 0) + " %", dom: [0, 100] },
+  { id: "pe", n: "P/E", v: (c) => c.value, z: [30, 50], f: (v) => fmtNum(v, 1) + "x" },
+  { id: "net_debt_ebitda", n: "Net debt / EBITDA", v: (c) => c.value, z: [null, 4], f: (v) => fmtNum(v, 2) + "x" },
+  { id: "roe_roa", n: "ROE", v: (c) => c.roe, z: [0.10, null], f: (v) => fmtPct(v) },
+  { id: "roe_roa", n: "ROA", v: (c) => c.roa, z: [0.05, null], f: (v) => fmtPct(v) },
+  { id: "operating_margin", n: "Operating margin", v: (c) => c.value, z: [0.15, null], f: (v) => fmtPct(v) },
+  { id: "revenue_growth", n: "Revenue growth", v: (c) => c.value, z: [0.10, null], f: (v) => fmtPct(v) },
+  { id: "rsi", n: "RSI", v: (c) => c.value, z: [40, 75], f: (v) => fmtNum(v, 1), dom: [0, 100] },
+  { id: "relative_strength", n: "Relative strength", v: (c) => c.value, z: [80, 100], f: (v) => fmtNum(v, 0) + "%", dom: [0, 100] },
 ];
 function bulletsHTML(d) {
   return `<div class="bullets">` + BULLETS.map((b) => {
-    const c = buscarCrit(d, b.p);
+    const c = findCrit(d, b.id);
     const v = c ? b.v(c) : null;
     const [z0, z1] = b.z;
-    const cumple = v != null && (z0 == null || v >= z0) && (z1 == null || v <= z1);
-    const fin = z1 ?? z0 * 2;
+    const passed = v != null && (z0 == null || v >= z0) && (z1 == null || v <= z1);
+    const end = z1 ?? z0 * 2;
     let lo = b.dom ? b.dom[0] : Math.min(0, v ?? 0, z0 ?? 0);
-    let hi = b.dom ? b.dom[1] : Math.max(fin, (v ?? 0) * 1.1, (z0 ?? 0) * 1.5);
+    let hi = b.dom ? b.dom[1] : Math.max(end, (v ?? 0) * 1.1, (z0 ?? 0) * 1.5);
     if (hi === lo) hi = lo + 1;
     const pct = (x) => Math.max(0, Math.min(100, ((x - lo) / (hi - lo)) * 100));
     const zl = pct(z0 ?? lo), zr = pct(z1 ?? hi);
-    const zonaTxt = z0 != null && z1 != null ? `${b.f(z0)} – ${b.f(z1)}` : z0 != null ? `> ${b.f(z0)}` : `< ${b.f(z1)}`;
+    const zoneTxt = z0 != null && z1 != null ? `${b.f(z0)} – ${b.f(z1)}` : z0 != null ? `> ${b.f(z0)}` : `< ${b.f(z1)}`;
     return `<div class="bullet">
-      <span class="b-name">${b.n}<small>${zonaTxt}</small></span>
+      <span class="b-name">${b.n}<small>${zoneTxt}</small></span>
       <span class="b-track"><i class="b-zone" style="left:${zl}%;width:${zr - zl}%"></i>
-        ${v != null ? `<i class="b-mark ${cumple ? "ok" : "ko"}" style="left:${pct(v)}%"></i>` : ""}
+        ${v != null ? `<i class="b-mark ${passed ? "ok" : "ko"}" style="left:${pct(v)}%"></i>` : ""}
         ${lo < 0 ? `<i class="b-zero" style="left:${pct(0)}%"></i>` : ""}</span>
-      <span class="b-val ${v == null ? "muted" : cumple ? "up" : "down"}">${v == null ? "sin dato" : (cumple ? "✓ " : "✕ ") + b.f(v)}${v != null && (v > hi || v < lo) ? " ⇥" : ""}</span>
+      <span class="b-val ${v == null ? "muted" : passed ? "up" : "down"}">${v == null ? "no data" : (passed ? "✓ " : "✕ ") + b.f(v)}${v != null && (v > hi || v < lo) ? " ⇥" : ""}</span>
     </div>`;
   }).join("") + `</div>`;
 }
 
-// ---- Dibujado de cada gráfico ----
-function dibujarGrafico(host) {
+// ---- Draw each chart ----
+function drawChart(host) {
   const t = host.dataset.t;
-  const g = graficosCache.get(t)?.data;
-  const d = filas.find((f) => f.data?.ticker === t)?.data;
+  const g = chartsCache.get(t)?.data;
+  const d = rows.find((f) => f.data?.ticker === t)?.data;
   if (!g || !d) return;
-  const mon = (v) => fmtMoney(v, g.divisa || d.divisa);
-  const fecha = (s) => new Date(s + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "2-digit" });
-  const mes = (s) => new Date(s + "T00:00:00").toLocaleDateString("es-ES", { month: "short", year: "2-digit" });
-  const pctEje = (v) => fmtNum(v * 100, 0) + " %";
+  const money = (v) => fmtMoney(v, g.currency || d.currency);
+  const date = (s) => new Date(s + "T00:00:00").toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "2-digit" });
+  const month = (s) => new Date(s + "T00:00:00").toLocaleDateString(LOCALE, { month: "short", year: "2-digit" });
+  const pctAxis = (v) => fmtNum(v * 100, 0) + "%";
   const pctTip = (v) => fmtPct(v);
 
   switch (host.dataset.chart) {
-    case "precio": {
-      const p = g.precio;
+    case "price": {
+      const p = g.price;
       const vl = [];
-      if (p.ref_3m) vl.push({ i: p.fechas.indexOf(p.ref_3m), label: "−3M" });
-      if (p.ref_1m) vl.push({ i: p.fechas.indexOf(p.ref_1m), label: "−1M" });
+      if (p.ref_3m) vl.push({ i: p.dates.indexOf(p.ref_3m), label: "−3M" });
+      if (p.ref_1m) vl.push({ i: p.dates.indexOf(p.ref_1m), label: "−1M" });
       return lineChart(host, {
-        x: p.fechas, xFmt: mes, tipX: fecha, yFmt: fmtEje, tipY: mon, height: 260,
+        x: p.dates, xFmt: month, tipX: date, yFmt: fmtAxis, tipY: money, height: 260,
         series: [
-          { name: "Cierre", color: "var(--s1)", values: p.cierre },
+          { name: "Close", color: "var(--s1)", values: p.close },
           { name: "SMA50", color: "var(--s2)", values: p.sma50 },
           { name: "SMA200", color: "var(--s3)", values: p.sma200 },
         ],
@@ -775,65 +780,65 @@ function dibujarGrafico(host) {
     }
     case "rsi":
       return lineChart(host, {
-        x: g.rsi.fechas, xFmt: mes, tipX: fecha, yFmt: (v) => fmtNum(v, 0), tipY: (v) => fmtNum(v, 1),
+        x: g.rsi.dates, xFmt: month, tipX: date, yFmt: (v) => fmtNum(v, 0), tipY: (v) => fmtNum(v, 1),
         domain: [0, 100], zone: { y0: g.rsi.min, y1: g.rsi.max },
-        series: [{ name: "RSI", color: "var(--s1)", values: g.rsi.valores }],
+        series: [{ name: "RSI", color: "var(--s1)", values: g.rsi.values }],
       });
     case "rs": {
-      const r = g.fuerza_relativa;
+      const r = g.relative_strength;
       return lineChart(host, {
-        x: r.fechas, xFmt: mes, tipX: fecha, yFmt: (v) => fmtNum(v, 0), tipY: (v) => fmtNum(v, 1),
-        zone: { y0: r.umbral, y1: null },
-        refs: [{ y: r.umbral, label: "80 % del rango", color: "var(--ref)" }],
-        series: [{ name: "Fuerza relativa", color: "var(--s1)", values: r.ratio }],
+        x: r.dates, xFmt: month, tipX: date, yFmt: (v) => fmtNum(v, 0), tipY: (v) => fmtNum(v, 1),
+        zone: { y0: r.threshold, y1: null },
+        refs: [{ y: r.threshold, label: "80% of range", color: "var(--ref)" }],
+        series: [{ name: "Relative strength", color: "var(--s1)", values: r.ratio }],
       });
     }
-    case "ventas": {
-      const v = g.ventas.valores;
+    case "revenue": {
+      const v = g.revenue.values;
       return barChart(host, {
-        labels: g.ventas.anios, yFmt: fmtBig, tipY: fmtBig,
-        series: [{ name: "Ventas", color: "var(--s1)", values: v }],
-        topLabels: v.map((x, i) => (i === 0 || v[i - 1] == null || x == null ? "" : (x >= v[i - 1] ? "+" : "") + fmtNum((x / v[i - 1] - 1) * 100, 1) + " %")),
+        labels: g.revenue.years, yFmt: fmtBig, tipY: fmtBig,
+        series: [{ name: "Revenue", color: "var(--s1)", values: v }],
+        topLabels: v.map((x, i) => (i === 0 || v[i - 1] == null || x == null ? "" : (x >= v[i - 1] ? "+" : "") + fmtNum((x / v[i - 1] - 1) * 100, 1) + "%")),
       });
     }
-    case "margen":
+    case "margin":
       return barChart(host, {
-        labels: g.margen_ebit.anios, yFmt: pctEje, tipY: pctTip,
-        series: [{ name: "Margen EBIT", color: "var(--s1)", values: g.margen_ebit.valores }],
-        refs: [{ y: 0.15, label: "15 %", color: "var(--ref)" }, { y: 0.10, label: "10 %", color: "var(--critical)" }],
-        topLabels: g.margen_ebit.valores.map((x) => (x == null ? "" : fmtNum(x * 100, 1) + " %")),
+        labels: g.ebit_margin.years, yFmt: pctAxis, tipY: pctTip,
+        series: [{ name: "EBIT margin", color: "var(--s1)", values: g.ebit_margin.values }],
+        refs: [{ y: 0.15, label: "15%", color: "var(--ref)" }, { y: 0.10, label: "10%", color: "var(--critical)" }],
+        topLabels: g.ebit_margin.values.map((x) => (x == null ? "" : fmtNum(x * 100, 1) + "%")),
       });
-    case "caja":
+    case "cash":
       return barChart(host, {
-        labels: g.caja.anios, yFmt: fmtBig, tipY: fmtBig,
+        labels: g.cash.years, yFmt: fmtBig, tipY: fmtBig,
         series: [
-          { name: "OCF", color: "var(--s1)", values: g.caja.ocf },
-          { name: "FCF", color: "var(--s2)", values: g.caja.fcf },
-          ...(g.caja.beneficio_neto ? [{ name: "Beneficio neto", color: "var(--s3)", values: g.caja.beneficio_neto }] : []),
+          { name: "OCF", color: "var(--s1)", values: g.cash.ocf },
+          { name: "FCF", color: "var(--s2)", values: g.cash.fcf },
+          ...(g.cash.net_income ? [{ name: "Net income", color: "var(--s3)", values: g.cash.net_income }] : []),
         ],
       });
     case "roic":
       return barChart(host, {
-        labels: g.roic.anios, yFmt: pctEje, tipY: pctTip,
-        series: [{ name: "ROIC", color: "var(--s1)", values: g.roic.valores }],
-        refs: [{ y: 0.15, label: "15 %", color: "var(--ref)" }, { y: 0.10, label: "10 %", color: "var(--critical)" }],
-        topLabels: g.roic.valores.map((x) => (x == null ? "" : fmtNum(x * 100, 1) + " %")),
+        labels: g.roic.years, yFmt: pctAxis, tipY: pctTip,
+        series: [{ name: "ROIC", color: "var(--s1)", values: g.roic.values }],
+        refs: [{ y: 0.15, label: "15%", color: "var(--ref)" }, { y: 0.10, label: "10%", color: "var(--critical)" }],
+        topLabels: g.roic.values.map((x) => (x == null ? "" : fmtNum(x * 100, 1) + "%")),
       });
-    case "acciones": {
-      const a = g.acciones.valores, base = a[0];
+    case "shares": {
+      const a = g.shares.values, base = a[0];
       return lineChart(host, {
-        x: g.acciones.anios, xFmt: (s) => s, tipX: (s) => s, yFmt: (v) => fmtNum(v, 1), tipY: (v) => fmtNum(v, 2),
+        x: g.shares.years, xFmt: (s) => s, tipX: (s) => s, yFmt: (v) => fmtNum(v, 1), tipY: (v) => fmtNum(v, 2),
         markers: true, allTicks: true,
         series: [
-          { name: "Acciones", color: "var(--s1)", values: a.map((x) => (x / base) * 100) },
-          { name: "Límite +1 %/año", color: "var(--ref)", dash: true, values: a.map((_, i) => 100 * Math.pow(1.01, i)) },
+          { name: "Shares", color: "var(--s1)", values: a.map((x) => (x / base) * 100) },
+          { name: "Limit +1%/yr", color: "var(--ref)", dash: true, values: a.map((_, i) => 100 * Math.pow(1.01, i)) },
         ],
       });
     }
   }
 }
 
-// ---- Línea genérica ----
+// ---- Generic line chart ----
 function lineChart(host, o) {
   const W = Math.max(300, host.clientWidth), H = o.height || 210;
   const m = { t: 14, r: 16, b: 24, l: 50 };
@@ -849,7 +854,7 @@ function lineChart(host, o) {
   }
   const X = (i) => m.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
   const Y = (v) => m.t + ih - ((v - lo) / (hi - lo)) * ih;
-  const camino = (vals) => { let d = "", pen = false; vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); pen = true; }); return d; };
+  const path = (vals) => { let d = "", pen = false; vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); pen = true; }); return d; };
   const xIdx = o.allTicks ? o.x.map((_, i) => i) : Array.from({ length: 6 }, (_, k) => Math.round((k * (n - 1)) / 5));
 
   let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img">`;
@@ -858,12 +863,12 @@ function lineChart(host, o) {
   if (o.zone) {
     const a = Y(Math.min(hi, o.zone.y1 ?? hi)), b = Y(Math.max(lo, o.zone.y0 ?? lo));
     s += `<rect x="${m.l}" y="${a}" width="${iw}" height="${Math.max(0, b - a)}" fill="var(--good)" fill-opacity=".13"/>
-      <text x="${m.l + 6}" y="${a + 13}" style="fill:var(--text-good)">Zona objetivo</text>`;
+      <text x="${m.l + 6}" y="${a + 13}" style="fill:var(--text-good)">Target zone</text>`;
   }
   (o.refs || []).forEach((r) => { s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(r.y)}" y2="${Y(r.y)}" stroke="${r.color}" stroke-width="1.5" stroke-dasharray="4 4"/>`; });
   (o.vlines || []).forEach((v) => { s += `<line x1="${X(v.i)}" x2="${X(v.i)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--text-secondary)" stroke-dasharray="2 3"/><text x="${X(v.i) + 4}" y="${m.t + 10}">${v.label}</text>`; });
   o.series.forEach((se) => {
-    s += `<path d="${camino(se.values)}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${se.dash ? ` stroke-dasharray="5 4"` : ""}/>`;
+    s += `<path d="${path(se.values)}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${se.dash ? ` stroke-dasharray="5 4"` : ""}/>`;
     if (o.markers && !se.dash) se.values.forEach((v, i) => { if (v != null) s += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${se.color}" stroke="var(--surface-1)" stroke-width="2"/>`; });
   });
   s += `<g class="hover" style="display:none"><line class="hx" y1="${m.t}" y2="${m.t + ih}" stroke="var(--text-secondary)"/>${o.series.map((se) => `<circle r="4" fill="${se.color}" stroke="var(--surface-1)" stroke-width="2"/>`).join("")}</g>
@@ -877,7 +882,7 @@ function lineChart(host, o) {
   });
 }
 
-// ---- Barras genéricas (agrupadas si hay varias series) ----
+// ---- Generic bar chart (grouped when there are several series) ----
 function barChart(host, o) {
   const W = Math.max(300, host.clientWidth), H = o.height || 210;
   const m = { t: o.topLabels ? 22 : 12, r: 16, b: 24, l: 50 };
@@ -889,16 +894,16 @@ function barChart(host, o) {
   if (a >= 0) lo = 0;
   if (hi <= lo) hi = lo + 1;
   const Y = (v) => m.t + ih - ((v - lo) / (hi - lo)) * ih;
-  const banda = iw / n, grupo = Math.min(banda * 0.7, k * 46), gap = 2;
-  const bw = (grupo - gap * (k - 1)) / k;
-  const x0 = (i) => m.l + i * banda + (banda - grupo) / 2;
+  const band = iw / n, group = Math.min(band * 0.7, k * 46), gap = 2;
+  const bw = (group - gap * (k - 1)) / k;
+  const x0 = (i) => m.l + i * band + (band - group) / 2;
 
   let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img">`;
   ticks(lo, hi, 5).forEach((v) => { s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${o.yFmt(v)}</text>`; });
-  o.labels.forEach((l, i) => { s += `<text x="${m.l + i * banda + banda / 2}" y="${H - 6}" text-anchor="middle">${esc(l)}</text>`; });
+  o.labels.forEach((l, i) => { s += `<text x="${m.l + i * band + band / 2}" y="${H - 6}" text-anchor="middle">${esc(l)}</text>`; });
   o.series.forEach((se, j) => se.values.forEach((v, i) => {
     if (v == null) return;
-    s += `<path d="${barra(x0(i) + j * (bw + gap), Y(0), Y(v), bw, 4)}" fill="${se.color}"/>`;
+    s += `<path d="${bar(x0(i) + j * (bw + gap), Y(0), Y(v), bw, 4)}" fill="${se.color}"/>`;
   }));
   s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--text-secondary)"/>`;
   (o.refs || []).forEach((r) => { s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(r.y)}" y2="${Y(r.y)}" stroke="${r.color}" stroke-width="1.5" stroke-dasharray="4 4"/>`; });
@@ -906,47 +911,47 @@ function barChart(host, o) {
     const v = o.series[0].values[i]; if (!t || v == null) return;
     s += `<text x="${x0(i) + bw / 2}" y="${(v >= 0 ? Y(v) - 6 : Y(v) + 14)}" text-anchor="middle" style="fill:var(--text-primary)">${t}</text>`;
   });
-  s += `<rect class="hl" y="${m.t}" height="${ih}" width="${banda}" fill="var(--text-secondary)" fill-opacity=".07" style="display:none"/>
+  s += `<rect class="hl" y="${m.t}" height="${ih}" width="${band}" fill="var(--text-secondary)" fill-opacity=".07" style="display:none"/>
     <rect class="hit" x="${m.l}" y="0" width="${iw}" height="${m.t + ih}" fill="transparent"/></svg><div class="tip"></div>`;
   host.innerHTML = s;
 
-  hover(host, W, (sx) => Math.max(0, Math.min(n - 1, Math.floor((sx - m.l) / banda))), (i, svg) => {
-    const hl = svg.querySelector(".hl"); hl.style.display = ""; hl.setAttribute("x", m.l + i * banda);
-    return { x: m.l + i * banda + banda / 2, html: `<div class="t">${esc(o.labels[i])}</div>` + o.series.map((se) => `<div class="r"><span><i class="sw" style="background:${se.color}"></i> ${se.name}</span><b>${se.values[i] == null ? "—" : o.tipY(se.values[i])}</b></div>`).join("") };
+  hover(host, W, (sx) => Math.max(0, Math.min(n - 1, Math.floor((sx - m.l) / band))), (i, svg) => {
+    const hl = svg.querySelector(".hl"); hl.style.display = ""; hl.setAttribute("x", m.l + i * band);
+    return { x: m.l + i * band + band / 2, html: `<div class="t">${esc(o.labels[i])}</div>` + o.series.map((se) => `<div class="r"><span><i class="sw" style="background:${se.color}"></i> ${se.name}</span><b>${se.values[i] == null ? "—" : o.tipY(se.values[i])}</b></div>`).join("") };
   }, () => { host.querySelector(".hl").style.display = "none"; });
 }
 
-// Barra con el extremo de datos redondeado y anclada a la línea base
-function barra(x, yBase, yVal, w, r) {
+// Bar with a rounded data end, anchored to the baseline
+function bar(x, yBase, yVal, w, r) {
   const h = Math.abs(yBase - yVal); r = Math.min(r, w / 2, h);
   if (yVal <= yBase) return `M${x},${yBase}V${yVal + r}Q${x},${yVal} ${x + r},${yVal}H${x + w - r}Q${x + w},${yVal} ${x + w},${yVal + r}V${yBase}Z`;
   return `M${x},${yBase}V${yVal - r}Q${x},${yVal} ${x + r},${yVal}H${x + w - r}Q${x + w},${yVal} ${x + w},${yVal - r}V${yBase}Z`;
 }
 
-// Capa de hover compartida (ratón y táctil)
-function hover(host, W, indice, mostrar, ocultar) {
+// Shared hover layer (mouse and touch)
+function hover(host, W, indexAt, show, hide) {
   const svg = host.querySelector("svg"), tip = host.querySelector(".tip"), hit = svg.querySelector(".hit"), g = svg.querySelector(".hover");
-  const mover = (clientX) => {
+  const move = (clientX) => {
     const r = svg.getBoundingClientRect();
-    const i = indice((clientX - r.left) * (W / r.width));
+    const i = indexAt((clientX - r.left) * (W / r.width));
     if (g) g.style.display = "";
-    const { x, html } = mostrar(i, svg);
+    const { x, html } = show(i, svg);
     tip.innerHTML = html; tip.style.display = "block";
     const px = (x / W) * r.width;
     tip.style.left = (px > r.width * 0.6 ? px - tip.offsetWidth - 12 : px + 12) + "px";
     tip.style.top = "6px";
   };
-  hit.addEventListener("mousemove", (e) => mover(e.clientX));
-  hit.addEventListener("touchmove", (e) => { mover(e.touches[0].clientX); e.preventDefault(); }, { passive: false });
-  hit.addEventListener("mouseleave", () => { if (g) g.style.display = "none"; tip.style.display = "none"; ocultar && ocultar(); });
+  hit.addEventListener("mousemove", (e) => move(e.clientX));
+  hit.addEventListener("touchmove", (e) => { move(e.touches[0].clientX); e.preventDefault(); }, { passive: false });
+  hit.addEventListener("mouseleave", () => { if (g) g.style.display = "none"; tip.style.display = "none"; hide && hide(); });
 }
 
-let abrirInicial = (qs.get("abrir") || "").toUpperCase().split(",").filter(Boolean);
-const pestanaInicial = ["tecnico", "fundamental"].includes(qs.get("tab")) ? qs.get("tab") : null;
+let initialOpen = (qs.get("open") || "").toUpperCase().split(",").filter(Boolean);
+const initialTab = ["technical", "fundamental"].includes(qs.get("tab")) ? qs.get("tab") : null;
 if (qs.get("tickers")) $("#form").requestSubmit();
 
-let resizeT;
-window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { document.querySelectorAll("[data-fan]").forEach(dibujarAbanico); document.querySelectorAll("[data-chart]").forEach(dibujarGrafico); }, 150); });
+let resizeTimer;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { document.querySelectorAll("[data-fan]").forEach(drawFan); document.querySelectorAll("[data-chart]").forEach(drawChart); }, 150); });
 </script>
 </body>
 </html>

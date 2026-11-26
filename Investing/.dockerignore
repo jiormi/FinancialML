@@ -1,8 +1,8 @@
-# Solo entra en la imagen lo que la API necesita
+# Only what the API needs goes into the image
 *
 !requirements.txt
 !api.py
-!graficos.py
-!Inversion.py
+!charts.py
+!screener.py
 !static/
 **/__pycache__
